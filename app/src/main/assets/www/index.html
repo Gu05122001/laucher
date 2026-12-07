@@ -9,7 +9,7 @@
 <body>
 <div id="app">
   <nav class="rail" aria-label="Menu principal">
-    <div class="logo" aria-label="ADAK"><span>AD</span><span>AK</span></div>
+    <div class="logo" id="logo"><b id="logo1">LUNA</b><span id="logo2">@silver_mk5.br</span></div>
     <button class="nav ativo" data-tela="home"><i data-icon="home"></i><span>Início</span></button>
     <button class="nav" data-tela="apps"><i data-icon="apps"></i><span>Apps</span></button>
     <button class="nav" data-atalho="carplay"><i data-icon="phone"></i><span>CarPlay</span></button>
@@ -173,6 +173,7 @@
 
         <div class="cartao bloco">
           <h2>Início</h2>
+          <button class="acao" data-tela="tema"><i data-icon="palette"></i>Personalizar cores e carro</button>
           <div class="linha">
             <span>Velocidade, temperatura e direção</span>
             <button class="chave" id="chDados" role="switch" aria-checked="true"><span></span></button>
@@ -193,6 +194,52 @@
             <span><i data-icon="music"></i>Música tocando (título e capa)</span>
             <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONALIZAR -->
+    <section id="tema" class="tela">
+      <div class="cab"><h1>Personalizar</h1><button class="restaurar" data-acao="restaurar">Restaurar padrão</button></div>
+      <div class="ajustes tema">
+        <div class="cartao bloco">
+          <h2>Cor de destaque</h2>
+          <div class="amostras" id="amAcento"></div>
+          <input type="range" class="matiz" id="matizAcento" min="0" max="360" step="1" aria-label="Ajuste fino da cor de destaque">
+        </div>
+        <div class="cartao bloco bloco-carro">
+          <h2>Pintura do carro</h2>
+          <canvas id="previaCarro" width="380" height="164"></canvas>
+          <div class="amostras" id="amCarro"></div>
+          <input type="range" class="matiz" id="matizCarro" min="0" max="360" step="1" aria-label="Ajuste fino da cor do carro">
+        </div>
+        <div class="cartao bloco">
+          <h2>Fundo</h2>
+          <div class="fundos" id="amFundo"></div>
+        </div>
+        <div class="cartao bloco">
+          <h2>Botões</h2>
+          <div class="linha"><span>Estilo</span>
+            <div class="segmentos" id="segEstilo">
+              <button data-estilo="vidro">Vidro</button><button data-estilo="solido">Sólido</button><button data-estilo="contorno">Contorno</button>
+            </div>
+          </div>
+          <div class="linha"><span>Cantos</span>
+            <div class="segmentos" id="segCantos">
+              <button data-cantos="redondos">Arredondados</button><button data-cantos="retos">Retos</button>
+            </div>
+          </div>
+        </div>
+        <div class="cartao bloco">
+          <h2>Efeitos</h2>
+          <div class="linha"><span>Grão de filme</span><button class="chave" id="chGrao" role="switch" aria-checked="true"><span></span></button></div>
+          <div class="linha"><span>Luz e anel do carro</span><button class="chave" id="chBrilho" role="switch" aria-checked="true"><span></span></button></div>
+          <div class="linha"><span>Grade do piso</span><button class="chave" id="chPiso" role="switch" aria-checked="true"><span></span></button></div>
+        </div>
+        <div class="cartao bloco">
+          <h2>Texto do menu</h2>
+          <label class="campo"><span>Linha 1</span><input id="inLogo1" maxlength="18" autocomplete="off" spellcheck="false"></label>
+          <label class="campo"><span>Linha 2</span><input id="inLogo2" maxlength="18" autocomplete="off" spellcheck="false"></label>
         </div>
       </div>
     </section>
