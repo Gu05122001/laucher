@@ -1,0 +1,543 @@
+package dev.multimidia.launcher
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Rect
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Base64
+import android.view.KeyEvent
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.math.max
+
+/**
+ * Tela inicial (launcher) da central multimídia.
+ * A interface é o HTML em assets/www; esta Activity entrega a ele:
+ *  - apps instalados e atalhos para os apps de fábrica
+ *  - GPS (velocidade, direção, altitude) e temperatura externa
+ *  - música tocando (título, artista, capa) e controles
+ *  - papel de parede personalizado e preferências
+ */
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+    private val main = Handler(Looper.getMainLooper())
+    private val atalhosPrefs by lazy { getSharedPreferences("atalhos", Context.MODE_PRIVATE) }
+    private val uiPrefs by lazy { getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    private var paginaPronta = false
+
+    // ---------------------------------------------------------------- atalhos
+
+    private data class Atalho(val titulo: String, val pacotes: List<String>, val palavras: List<String>)
+
+    private val atalhos = mapOf(
+        "carplay" to Atalho("CarPlay / Android Auto", emptyList(),
+            listOf("carplay", "zlink", "carlink", "carbit", "autolink", "tlink", "espelh", "phonelink", "smartlink")),
+        "camera" to Atalho("Câmera de ré", emptyList(),
+            listOf("câmera", "camera", "avm", "reverse", "ré")),
+        "radio" to Atalho("Rádio FM", emptyList(), listOf("rádio", "radio", " fm")),
+        "bluetooth" to Atalho("Bluetooth / Telefone", emptyList(),
+            listOf("bluetooth", "telefone", "phone", "discador")),
+        "btmusic" to Atalho("Música Bluetooth", emptyList(),
+            listOf("bt music", "música bt", "musica bt", "bluetooth music", "a2dp", "bluetooth")),
+        "usb" to Atalho("Música USB", emptyList(), listOf("música", "musica", "music", "player", "usb")),
+        "eq" to Atalho("Equalizador", emptyList(), listOf("equaliz", "dsp", "som", "áudio", "audio", "eq")),
+        "carset" to Atalho("Ajustes do carro", emptyList(),
+            listOf("veículo", "veiculo", "carro", "car setting", "canbus", "car info")),
+        "spotify" to Atalho("Spotify", listOf("com.spotify.music"), listOf("spotify")),
+        "waze" to Atalho("Waze", listOf("com.waze"), listOf("waze")),
+        "maps" to Atalho("Google Maps", listOf("com.google.android.apps.maps"), listOf("maps")),
+        "youtube" to Atalho("YouTube", listOf("com.google.android.youtube"), listOf("youtube")),
+    )
+
+    // ---------------------------------------------------------------- ciclo de vida
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#040506"))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    paginaPronta = true
+                    ultimoGps?.let { enviarGps(it) }
+                    ultimoClima?.let { js("aoClima", it) }
+                    enviarMidia()
+                }
+            }
+            webChromeClient = WebChromeClient()
+            isLongClickable = false
+            setOnLongClickListener { true }
+            addJavascriptInterface(Ponte(), "Adak")
+            loadUrl("file:///android_asset/www/index.html")
+        }
+        setContentView(web)
+        pedirLocalizacaoSeNecessario()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        iniciarGps()
+        conectarMidia()
+        js("aoVoltar", "null")
+    }
+
+    override fun onDestroy() {
+        pararGps()
+        desconectarMidia()
+        super.onDestroy()
+    }
+
+    @Deprecated("Mantido para compatibilidade com Android 7–13")
+    override fun onBackPressed() {
+        web.evaluateJavascript("window.voltar && voltar()", null)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        web.evaluateJavascript("window.voltar && voltar(true)", null)
+    }
+
+    /** Chama window.<fn>(arg) na página, se ela já carregou. arg já vem em JSON. */
+    private fun js(fn: String, arg: String) {
+        if (!paginaPronta) return
+        main.post { web.evaluateJavascript("window.$fn && $fn($arg)", null) }
+    }
+
+    // ---------------------------------------------------------------- apps
+
+    private fun appsInstalados(): List<ResolveInfo> {
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(i, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+    }
+
+    private fun instalado(pkg: String) = packageManager.getLaunchIntentForPackage(pkg) != null
+
+    private fun abrirPacote(pkg: String): Boolean {
+        val i = packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return try { startActivity(i); true } catch (e: Exception) { false }
+    }
+
+    private fun paraBase64(bmp: Bitmap, png: Boolean, qualidade: Int = 85): String {
+        val out = ByteArrayOutputStream()
+        bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, qualidade, out)
+        val mime = if (png) "image/png" else "image/jpeg"
+        return "data:$mime;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    private fun iconeBase64(info: ResolveInfo): String {
+        val d = info.loadIcon(packageManager)
+        val bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, 96, 96)
+        d.draw(Canvas(bmp))
+        return paraBase64(bmp, png = true)
+    }
+
+    private fun abrirAtalho(chave: String) {
+        if (chave == "settings") {
+            startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        val a = atalhos[chave] ?: return
+        atalhosPrefs.getString(chave, null)?.let { if (instalado(it) && abrirPacote(it)) return }
+        a.pacotes.firstOrNull { instalado(it) }?.let { if (abrirPacote(it)) return }
+        val todos = appsInstalados()
+        val achados = todos.filter { r ->
+            val nome = " " + r.loadLabel(packageManager).toString().lowercase()
+            val pkg = r.activityInfo.packageName.lowercase()
+            a.palavras.any { p -> nome.contains(p) || pkg.contains(p.trim()) }
+        }
+        if (achados.size == 1) {
+            val pkg = achados[0].activityInfo.packageName
+            atalhosPrefs.edit().putString(chave, pkg).apply()
+            abrirPacote(pkg)
+            return
+        }
+        escolherApp(chave, achados + (todos - achados.toSet()))
+    }
+
+    private fun escolherApp(chave: String, lista: List<ResolveInfo> = appsInstalados()) {
+        val titulo = atalhos[chave]?.titulo ?: return
+        val nomes = lista.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Qual app abre \"$titulo\"?")
+            .setItems(nomes) { _, idx ->
+                val pkg = lista[idx].activityInfo.packageName
+                atalhosPrefs.edit().putString(chave, pkg).apply()
+                Toast.makeText(this, "$titulo → ${nomes[idx]}", Toast.LENGTH_SHORT).show()
+                abrirPacote(pkg)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    // ---------------------------------------------------------------- GPS e clima
+
+    private val lm by lazy { getSystemService(Context.LOCATION_SERVICE) as LocationManager }
+    private var gpsAtivo = false
+    private var ultimoGps: Location? = null
+    private var ultimoClima: String? = null
+    private var climaEm = 0L
+    private var climaLocal: Location? = null
+
+    private fun temLocalizacao() =
+        Build.VERSION.SDK_INT < 23 ||
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun pedirLocalizacaoSeNecessario() {
+        if (!temLocalizacao() && Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+        }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 1) iniciarGps()
+    }
+
+    // Os quatro métodos são implementados: no Android < 11 eles não têm padrão.
+    private val ouvinteGps = object : LocationListener {
+        override fun onLocationChanged(loc: Location) {
+            if (loc.provider == LocationManager.NETWORK_PROVIDER &&
+                ultimoGps?.provider == LocationManager.GPS_PROVIDER &&
+                loc.time - (ultimoGps?.time ?: 0) < 10_000) return // GPS manda
+            ultimoGps = loc
+            enviarGps(loc)
+            talvezBuscarClima(loc)
+        }
+        @Deprecated("API antiga") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+        override fun onProviderEnabled(p: String) {}
+        override fun onProviderDisabled(p: String) {}
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun iniciarGps() {
+        if (gpsAtivo || !temLocalizacao()) return
+        try {
+            if (lm.allProviders.contains(LocationManager.GPS_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, ouvinteGps, Looper.getMainLooper())
+            if (lm.allProviders.contains(LocationManager.NETWORK_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 60_000L, 50f, ouvinteGps, Looper.getMainLooper())
+            gpsAtivo = true
+            (lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER))?.let { talvezBuscarClima(it) }
+        } catch (e: Exception) { /* central sem GPS ou permissão negada */ }
+    }
+
+    private fun pararGps() {
+        try { lm.removeUpdates(ouvinteGps) } catch (e: Exception) {}
+        gpsAtivo = false
+    }
+
+    private fun enviarGps(loc: Location) {
+        val idade = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000_000.0
+        val o = JSONObject()
+            .put("kmh", if (loc.hasSpeed() && idade < 5) loc.speed * 3.6 else 0.0)
+            .put("rumo", if (loc.hasBearing()) loc.bearing.toDouble() else JSONObject.NULL)
+            .put("alt", if (loc.hasAltitude()) loc.altitude else JSONObject.NULL)
+            .put("precisao", if (loc.hasAccuracy()) loc.accuracy.toDouble() else JSONObject.NULL)
+            .put("fonte", loc.provider ?: "")
+        js("aoGps", o.toString())
+    }
+
+    private fun talvezBuscarClima(loc: Location) {
+        val agora = System.currentTimeMillis()
+        val longe = climaLocal?.let { it.distanceTo(loc) > 10_000 } ?: true
+        if (agora - climaEm < 15 * 60_000 && !longe) return
+        climaEm = agora
+        climaLocal = loc
+        Thread {
+            try {
+                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&timezone=auto"
+                    .format(java.util.Locale.US, loc.latitude, loc.longitude))
+                val c = url.openConnection() as HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000
+                val txt = c.inputStream.bufferedReader().use { it.readText() }
+                c.disconnect()
+                val cur = JSONObject(txt).getJSONObject("current")
+                val o = JSONObject()
+                    .put("temp", cur.getDouble("temperature_2m"))
+                    .put("codigo", cur.optInt("weather_code", -1))
+                ultimoClima = o.toString()
+                js("aoClima", ultimoClima!!)
+            } catch (e: Exception) {
+                climaEm = 0 // sem internet: tenta de novo na próxima posição
+            }
+        }.start()
+    }
+
+    // ---------------------------------------------------------------- música tocando
+
+    private val msm by lazy { getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager }
+    private val componente by lazy { ComponentName(this, MidiaListener::class.java) }
+    private var controle: MediaController? = null
+    private var capaId = -1
+    private var capaB64 = ""
+    private var midiaConectada = false
+
+    private fun temAcessoMidia(): Boolean {
+        val lista = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return lista.contains(packageName)
+    }
+
+    private val ouvinteSessoes = MediaSessionManager.OnActiveSessionsChangedListener { lista ->
+        escolherSessao(lista ?: emptyList())
+    }
+
+    private val ouvinteControle = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) = enviarMidia()
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            // se outra sessão começou a tocar, troca para ela
+            try { escolherSessao(msm.getActiveSessions(componente)) } catch (e: Exception) {}
+            enviarMidia()
+        }
+        override fun onSessionDestroyed() {
+            controle = null
+            enviarMidia()
+        }
+    }
+
+    private fun conectarMidia() {
+        if (!temAcessoMidia()) { enviarMidia(); return }
+        try {
+            if (!midiaConectada) {
+                msm.addOnActiveSessionsChangedListener(ouvinteSessoes, componente, main)
+                midiaConectada = true
+            }
+            escolherSessao(msm.getActiveSessions(componente))
+        } catch (e: SecurityException) { midiaConectada = false }
+    }
+
+    private fun desconectarMidia() {
+        try { msm.removeOnActiveSessionsChangedListener(ouvinteSessoes) } catch (e: Exception) {}
+        controle?.unregisterCallback(ouvinteControle)
+        controle = null
+        midiaConectada = false
+    }
+
+    private fun escolherSessao(lista: List<MediaController>) {
+        val tocando = lista.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val nova = tocando ?: controle?.takeIf { c -> lista.any { it.sessionToken == c.sessionToken } } ?: lista.firstOrNull()
+        if (nova?.sessionToken != controle?.sessionToken) {
+            controle?.unregisterCallback(ouvinteControle)
+            controle = nova
+            controle?.registerCallback(ouvinteControle, main)
+        }
+        enviarMidia()
+    }
+
+    private fun enviarMidia() {
+        val o = JSONObject().put("acesso", temAcessoMidia())
+        val c = controle
+        if (c != null) {
+            val md = c.metadata
+            val st = c.playbackState
+            val titulo = md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                ?: md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: ""
+            val artista = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+                ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
+            val capa = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            if (capa == null) { capaId = -1; capaB64 = "" }
+            else if (System.identityHashCode(capa) != capaId) {
+                capaId = System.identityHashCode(capa)
+                val lado = 320
+                val esc = Bitmap.createScaledBitmap(capa, lado, max(1, lado * capa.height / max(1, capa.width)), true)
+                capaB64 = paraBase64(esc, png = false, qualidade = 82)
+            }
+            val app = try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0)).toString()
+            } catch (e: Exception) { "" }
+            var pos = st?.position ?: 0L
+            if (st != null && st.state == PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0) {
+                pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+            }
+            o.put("titulo", titulo).put("artista", artista).put("app", app).put("capa", capaB64)
+                .put("tocando", st?.state == PlaybackState.STATE_PLAYING)
+                .put("pos", pos)
+                .put("dur", md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
+        }
+        js("aoMidia", o.toString())
+    }
+
+    private fun teclaMidia(codigo: Int) {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val t = SystemClock.uptimeMillis()
+        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, codigo, 0))
+        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, codigo, 0))
+    }
+
+    private fun comandoMidia(acao: String) {
+        val c = controle
+        if (c != null) {
+            val t = c.transportControls
+            when (acao) {
+                "play" -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
+                "proxima" -> t.skipToNext()
+                "anterior" -> t.skipToPrevious()
+            }
+        } else when (acao) {
+            "play" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "proxima" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_NEXT)
+            "anterior" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+    }
+
+    // ---------------------------------------------------------------- papel de parede
+
+    private val arquivoPapel by lazy { File(filesDir, "papel.jpg") }
+
+    private fun escolherImagem() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+        try { startActivityForResult(i, 7) } catch (e: Exception) {
+            try { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 7) }
+            catch (e2: Exception) { Toast.makeText(this, "Nenhum app de arquivos encontrado", Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        val uri = data?.data
+        if (code != 7 || result != RESULT_OK || uri == null) return
+        Thread {
+            val ok = salvarPapel(uri)
+            main.post {
+                if (ok) {
+                    uiPrefs.edit().putString("papel", "personalizado").apply()
+                    js("aoPapelPersonalizado", JSONObject.quote(lerPapelBase64()))
+                } else Toast.makeText(this, "Não foi possível usar essa imagem", Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
+    /** Recorta no centro em 16:9 e salva 1280×720. */
+    private fun salvarPapel(uri: Uri): Boolean = try {
+        val opt = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opt) }
+        var amostra = 1
+        while (opt.outWidth / (amostra * 2) >= 1280 && opt.outHeight / (amostra * 2) >= 720) amostra *= 2
+        val bmp = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = amostra })
+        } ?: throw IllegalStateException()
+        val alvo = 16f / 9f
+        val (w, h) = if (bmp.width.toFloat() / bmp.height > alvo)
+            Pair((bmp.height * alvo).toInt(), bmp.height) else Pair(bmp.width, (bmp.width / alvo).toInt())
+        val src = Rect((bmp.width - w) / 2, (bmp.height - h) / 2, (bmp.width + w) / 2, (bmp.height + h) / 2)
+        val out = Bitmap.createBitmap(1280, 720, Bitmap.Config.RGB_565)
+        Canvas(out).drawBitmap(bmp, src, Rect(0, 0, 1280, 720), null)
+        arquivoPapel.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 86, it) }
+        true
+    } catch (e: Exception) { false }
+
+    private fun lerPapelBase64(): String =
+        if (arquivoPapel.exists())
+            "data:image/jpeg;base64," + Base64.encodeToString(arquivoPapel.readBytes(), Base64.NO_WRAP)
+        else ""
+
+    // ---------------------------------------------------------------- ponte com o JavaScript
+
+    inner class Ponte {
+        @JavascriptInterface
+        fun listarApps(): String {
+            val arr = JSONArray()
+            for (r in appsInstalados()) {
+                arr.put(JSONObject()
+                    .put("nome", r.loadLabel(packageManager).toString())
+                    .put("pacote", r.activityInfo.packageName)
+                    .put("icone", iconeBase64(r)))
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface fun abrir(chave: String) = main.post { abrirAtalho(chave) }
+        @JavascriptInterface fun abrirApp(pacote: String) = main.post {
+            if (!abrirPacote(pacote)) Toast.makeText(this@MainActivity, "Não foi possível abrir", Toast.LENGTH_SHORT).show()
+        }
+        @JavascriptInterface fun trocarApp(chave: String) = main.post { escolherApp(chave) }
+
+        @JavascriptInterface fun midia(acao: String) = main.post { comandoMidia(acao) }
+        @JavascriptInterface fun tocando(): Boolean =
+            controle?.playbackState?.state == PlaybackState.STATE_PLAYING ||
+                (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
+        @JavascriptInterface fun volume(direcao: String) = main.post {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val dir = if (direcao == "mais") AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI)
+        }
+
+        @JavascriptInterface fun temAcessoMidia(): Boolean = this@MainActivity.temAcessoMidia()
+        @JavascriptInterface fun pedirAcessoMidia() = main.post {
+            try { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }
+            catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        }
+        @JavascriptInterface fun temLocalizacao(): Boolean = this@MainActivity.temLocalizacao()
+        @JavascriptInterface fun pedirLocalizacao() = main.post {
+            if (Build.VERSION.SDK_INT >= 23 && !temLocalizacao() &&
+                !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                uiPrefs.getBoolean("pediuGps", false)) {
+                // negado para sempre: abre a tela do app nas configurações
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } else {
+                uiPrefs.edit().putBoolean("pediuGps", true).apply()
+                pedirLocalizacaoSeNecessario()
+            }
+        }
+
+        @JavascriptInterface fun escolherPapel() = main.post { escolherImagem() }
+        @JavascriptInterface fun papelPersonalizado(): String = lerPapelBase64()
+
+        @JavascriptInterface fun salvar(chave: String, valor: String) =
+            uiPrefs.edit().putString("p_$chave", valor).apply()
+        @JavascriptInterface fun ler(chave: String): String = uiPrefs.getString("p_$chave", "") ?: ""
+
+        @JavascriptInterface fun manterTela(ligada: Boolean) = main.post {
+            if (ligada) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+}

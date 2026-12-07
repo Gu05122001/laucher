@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Prévia da multimídia</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <nav class="rail" aria-label="Menu principal">
+    <div class="logo" aria-label="ADAK"><span>AD</span><span>AK</span></div>
+    <button class="nav ativo" data-tela="home"><i data-icon="home"></i><span>Início</span></button>
+    <button class="nav" data-tela="apps"><i data-icon="apps"></i><span>Apps</span></button>
+    <button class="nav" data-atalho="carplay"><i data-icon="phone"></i><span>CarPlay</span></button>
+    <button class="nav" data-tela="midia"><i data-icon="music"></i><span>Mídia</span></button>
+    <button class="nav" data-atalho="camera"><i data-icon="camera"></i><span>Câmera</span></button>
+    <div class="espaco"></div>
+    <div class="volume">
+      <button class="vol" data-vol="mais" aria-label="Aumentar volume"><i data-icon="plus"></i></button>
+      <i data-icon="speaker" class="vol-ico"></i>
+      <button class="vol" data-vol="menos" aria-label="Diminuir volume"><i data-icon="minus"></i></button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="status">
+      <div id="hora" class="hora">--:--</div>
+      <div class="status-dir">
+        <span class="clima-mini" id="climaMini"></span>
+        <span id="data" class="data"></span>
+        <button class="topo-btn" data-acao="espera" aria-label="Tela de espera"><i data-icon="moon"></i></button>
+        <button class="topo-btn" data-tela="ajustes" aria-label="Ajustes do launcher"><i data-icon="sliders"></i></button>
+      </div>
+    </header>
+
+    <!-- INÍCIO -->
+    <section id="home" class="tela ativa">
+      <div class="topo">
+        <div class="cartao carro">
+          <div class="carro-cab">
+            <div>
+              <h1 id="saudacao">Olá</h1>
+              <div class="chips telemetria">
+                <span class="chip"><i data-icon="temp"></i><b id="tTemp">--°</b></span>
+                <span class="chip"><i data-icon="compass"></i><b id="tRumo">--</b></span>
+                <span class="chip"><i data-icon="mount"></i><b id="tAlt">-- m</b></span>
+              </div>
+            </div>
+            <div class="velo telemetria" aria-label="Velocidade">
+              <b id="tVel">0</b><span>km/h</span>
+            </div>
+          </div>
+          <div class="palco" id="palco" role="img" aria-label="Seu Jetta em 3D">
+            <div class="luz"></div>
+            <div class="piso"></div>
+            <div class="sombra-chao"></div>
+            <div class="anel"></div>
+            <div class="anel anel2"></div>
+            <canvas id="giro" width="720" height="330"></canvas>
+          </div>
+          <div class="rapidos">
+            <button data-atalho="eq"><i data-icon="eq"></i>Equalizador</button>
+            <button data-atalho="carset"><i data-icon="car"></i>Ajustes do carro</button>
+            <button data-atalho="settings"><i data-icon="gear"></i>Ajustes</button>
+          </div>
+        </div>
+
+        <div class="coluna">
+          <div class="cartao player">
+            <div class="player-cab">
+              <img class="capa-mini" id="capaMini" alt="">
+              <div class="agora">
+                <b id="mTitulo">Mídia</b>
+                <span id="mArtista"></span>
+              </div>
+              <span class="ponto" id="ponto"></span>
+            </div>
+            <div class="ondas" id="ondas" aria-hidden="true"></div>
+            <div class="fontes">
+              <button data-atalho="spotify">Spotify</button>
+              <button data-atalho="radio">Rádio</button>
+              <button data-atalho="btmusic">Bluetooth</button>
+            </div>
+            <div class="controles">
+              <button data-midia="anterior" aria-label="Anterior"><i data-icon="prev"></i></button>
+              <button data-midia="play" class="play" aria-label="Tocar ou pausar"><i data-icon="playpause"></i></button>
+              <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
+            </div>
+          </div>
+          <button class="carplay" data-atalho="carplay">
+            <span class="cp-ico"><i data-icon="phone"></i></span>
+            <span class="cp-txt"><b>CarPlay</b><small>Android Auto</small></span>
+            <i data-icon="arrow" class="cp-seta"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="dock">
+        <button data-atalho="waze"><span class="ico azul"><i data-icon="map"></i></span>Waze</button>
+        <button data-atalho="maps"><span class="ico ambar"><i data-icon="pin"></i></span>Maps</button>
+        <button data-atalho="youtube"><span class="ico verm"><i data-icon="video"></i></span>YouTube</button>
+        <button data-atalho="spotify"><span class="ico verde"><i data-icon="music"></i></span>Spotify</button>
+        <button data-atalho="radio"><span class="ico agua"><i data-icon="radio"></i></span>Rádio FM</button>
+        <button data-atalho="bluetooth"><span class="ico agua"><i data-icon="call"></i></span>Telefone</button>
+      </div>
+    </section>
+
+    <!-- APPS -->
+    <section id="apps" class="tela">
+      <div class="cab">
+        <h1>Apps</h1>
+        <span class="contagem" id="qtd"></span>
+      </div>
+      <div id="grade" class="grade"></div>
+    </section>
+
+    <!-- MÍDIA -->
+    <section id="midia" class="tela">
+      <div class="cab"><h1>Mídia</h1></div>
+      <div class="fontes-grandes">
+        <button data-atalho="spotify" class="fg verde"><i data-icon="music"></i><span>Spotify</span></button>
+        <button data-atalho="radio" class="fg agua"><i data-icon="radio"></i><span>Rádio FM</span></button>
+        <button data-atalho="btmusic" class="fg azul"><i data-icon="bt"></i><span>Bluetooth</span></button>
+        <button data-atalho="usb" class="fg roxo"><i data-icon="usb"></i><span>USB</span></button>
+      </div>
+      <div class="cartao transporte">
+        <button data-midia="anterior" aria-label="Anterior"><i data-icon="prev"></i></button>
+        <button data-midia="play" class="play grande" aria-label="Tocar ou pausar"><i data-icon="playpause"></i></button>
+        <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
+        <div class="sep"></div>
+        <button data-vol="menos" aria-label="Diminuir volume"><i data-icon="minus"></i></button>
+        <i data-icon="speaker" class="vol-ico"></i>
+        <button data-vol="mais" aria-label="Aumentar volume"><i data-icon="plus"></i></button>
+        <div class="sep"></div>
+        <button data-atalho="eq" class="texto"><i data-icon="eq"></i>Equalizador</button>
+      </div>
+    </section>
+
+    <!-- AJUSTES DO LAUNCHER -->
+    <section id="ajustes" class="tela">
+      <div class="cab"><h1>Ajustes</h1></div>
+      <div class="ajustes">
+        <div class="cartao bloco papel-bloco">
+          <h2>Papel de parede</h2>
+          <div class="papeis" id="papeis">
+            <button class="papel" data-papel="estudio"><img src="papeis/estudio-mini.jpg" alt=""><span>Estúdio</span></button>
+            <button class="papel" data-papel="garagem"><img src="papeis/garagem-mini.jpg" alt=""><span>Garagem</span></button>
+            <button class="papel" data-papel="frente"><img src="papeis/frente-mini.jpg" alt=""><span>Frente</span></button>
+            <button class="papel" data-papel="rua"><img src="papeis/rua-mini.jpg" alt=""><span>Rua</span></button>
+            <button class="papel galeria" data-papel="personalizado" id="papelGaleria"><img alt="" id="papelGaleriaImg"><i data-icon="image"></i><span>Galeria</span></button>
+          </div>
+        </div>
+
+        <div class="cartao bloco bloco-espera">
+          <h2>Tela de espera</h2>
+          <div class="linha">
+            <span>Entrar sozinha após</span>
+            <div class="segmentos" id="segEspera">
+              <button data-espera="0">Nunca</button>
+              <button data-espera="1">1 min</button>
+              <button data-espera="3">3 min</button>
+              <button data-espera="5">5 min</button>
+              <button data-espera="10">10 min</button>
+            </div>
+          </div>
+          <div class="linha">
+            <span>Velocidade na tela de espera</span>
+            <button class="chave" id="chVeloEspera" role="switch" aria-checked="true"><span></span></button>
+          </div>
+          <button class="acao" data-acao="espera"><i data-icon="moon"></i>Ver tela de espera</button>
+        </div>
+
+        <div class="cartao bloco">
+          <h2>Início</h2>
+          <div class="linha">
+            <span>Velocidade, temperatura e direção</span>
+            <button class="chave" id="chDados" role="switch" aria-checked="true"><span></span></button>
+          </div>
+          <div class="linha">
+            <span>Carro girando</span>
+            <button class="chave" id="chGiro" role="switch" aria-checked="true"><span></span></button>
+          </div>
+        </div>
+
+        <div class="cartao bloco">
+          <h2>Permissões</h2>
+          <div class="linha">
+            <span><i data-icon="compass"></i>Localização (velocidade e clima)</span>
+            <button class="estado" id="permGps" data-acao="permGps">Permitir</button>
+          </div>
+          <div class="linha">
+            <span><i data-icon="music"></i>Música tocando (título e capa)</span>
+            <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TELA DE ESPERA -->
+  <section id="espera" class="espera" aria-label="Tela de espera">
+    <div class="espera-fundo" id="esperaFundo"></div>
+    <div class="espera-veu"></div>
+    <div class="espera-topo">
+      <div>
+        <div class="e-hora" id="eHora">--:--</div>
+        <div class="e-data" id="eData"></div>
+      </div>
+      <div class="e-clima" id="eClima"></div>
+    </div>
+
+    <div class="e-velo" id="eVelo">
+      <svg viewBox="0 0 260 240" aria-hidden="true">
+        <g id="eTicks"></g>
+        <path class="arco-fundo" d="M52.2 207.8 A110 110 0 1 1 207.8 207.8" pathLength="100"/>
+        <path class="arco" id="eArco" d="M52.2 207.8 A110 110 0 1 1 207.8 207.8" pathLength="100" stroke-dasharray="0 100"/>
+      </svg>
+      <div class="e-num"><b id="eVel">0</b><span>km/h</span><small id="eRumo"></small></div>
+    </div>
+
+    <div class="e-musica cartao" id="eMusica">
+      <div class="e-capa-box"><i data-icon="music"></i><img class="e-capa" id="eCapa" alt=""></div>
+      <div class="e-info">
+        <span class="e-app" id="eApp">Mídia</span>
+        <b id="eTitulo"></b>
+        <span id="eArtista"></span>
+        <div class="e-barra"><i id="eProg"></i></div>
+      </div>
+      <div class="e-ctrl">
+        <button data-midia="anterior" aria-label="Anterior"><i data-icon="prev"></i></button>
+        <button data-midia="play" class="play" aria-label="Tocar ou pausar"><i data-icon="playpause"></i></button>
+        <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
