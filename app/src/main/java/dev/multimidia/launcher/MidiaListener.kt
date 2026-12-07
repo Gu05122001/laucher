@@ -65,9 +65,11 @@ class MidiaListener : NotificationListenerService() {
         return Faixa(sbn.packageName, titulo, artista, capa, acoes, sessao, sbn.postTime)
     }
 
-    private fun iconeParaBitmap(i: Icon): Bitmap? = try {
-        val d = i.loadDrawable(this) ?: return null
-        val b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
-        d.setBounds(0, 0, 256, 256); d.draw(Canvas(b)); b
-    } catch (e: Exception) { null }
+    private fun iconeParaBitmap(i: Icon): Bitmap? {
+        return try {
+            val d = i.loadDrawable(this) ?: return null
+            val b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 256, 256); d.draw(Canvas(b)); b
+        } catch (e: Exception) { null }
+    }
 }
