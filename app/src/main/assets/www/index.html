@@ -204,6 +204,12 @@
             <span>Velocidade na tela de espera</span>
             <button class="chave" id="chVeloEspera" role="switch" aria-checked="true"><span></span></button>
           </div>
+          <div class="linha"><span>Cor do relógio e velocidade</span>
+            <div class="segmentos" id="segCorEspera"><button data-corespera="branco">Branco</button><button data-corespera="destaque">Destaque</button><button data-corespera="ambar">Âmbar</button><button data-corespera="gelo">Gelo</button></div>
+          </div>
+          <div class="linha"><span>Escurecer a foto</span>
+            <div class="segmentos" id="segVeu"><button data-veu="1">Pouco</button><button data-veu="2">Médio</button><button data-veu="3">Muito</button></div>
+          </div>
           <button class="acao" data-acao="espera"><i data-icon="moon"></i>Ver tela de espera</button>
         </div>
 
@@ -272,6 +278,7 @@
             <div class="minha-dir"><button class="acao mini" data-ini="-1" aria-label="Menos 1 segundo"><i data-icon="minus"></i></button><b id="iniTrilha">0 s</b><button class="acao mini" data-ini="1" aria-label="Mais 1 segundo"><i data-icon="plus"></i></button></div>
           </div>
           <div class="linha"><span>Voz de boas-vindas</span><button class="chave" id="chVoz" role="switch" aria-checked="true"><span></span></button></div>
+          <div class="linha"><span>Voz da central <em class="estado-voz" id="estadoVoz"></em></span><button class="acao mini" data-acao="configurarVoz"><i data-icon="gear"></i>Configurar voz</button></div>
           <div class="linha"><span>Carro girando</span><button class="chave" id="chAnim" role="switch" aria-checked="true"><span></span></button></div>
           <label class="campo"><span>Nome</span><input id="inNome" maxlength="24" autocomplete="off" spellcheck="false"></label>
           <label class="campo"><span>Frase</span><input id="inFrase" maxlength="48" autocomplete="off"></label>
@@ -296,7 +303,6 @@
             <span><i data-icon="music"></i>Música tocando e controles (Acesso a notificações)</span>
             <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
           </div>
-          <p class="diag" id="diagMidia"></p>
         </div>
       </div>
     </section>

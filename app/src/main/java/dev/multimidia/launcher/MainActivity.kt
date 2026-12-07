@@ -125,6 +125,7 @@ class MainActivity : Activity() {
         super.onResume()
         iniciarGps()
         conectarMidia()
+        if (estadoVoz != "" && estadoVoz != "ok") reiniciarTts()
         js("aoVoltar", "null")
     }
 
@@ -335,20 +336,53 @@ class MainActivity : Activity() {
     private var tts: android.speech.tts.TextToSpeech? = null
     private var ttsPronto = false
     private var falaPendente: String? = null
+    private var estadoVoz = ""
+    private val MOTOR_GOOGLE = "com.google.android.tts"
+    private fun temPacote(p: String) = try { packageManager.getPackageInfo(p, 0); true } catch (e: Exception) { false }
+
+    /** Usa o motor de voz do Google direto (a central não tem a tela "Saída de texto para fala"). */
     private fun iniciarTts() {
         if (tts != null) return
-        tts = android.speech.tts.TextToSpeech(this) { st ->
+        val ouvinte = android.speech.tts.TextToSpeech.OnInitListener { st ->
             if (st == android.speech.tts.TextToSpeech.SUCCESS) {
-                tts?.language = java.util.Locale("pt", "BR")
+                val r = tts?.setLanguage(java.util.Locale("pt", "BR")) ?: android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
+                estadoVoz = if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) "sem-dados" else "ok"
                 tts?.setSpeechRate(0.98f)
-                ttsPronto = true
-                falaPendente?.let { falar(it) }
+                ttsPronto = estadoVoz == "ok"
+                if (ttsPronto) falaPendente?.let { falar(it) }
                 falaPendente = null
-            }
+            } else { estadoVoz = "sem-motor"; ttsPronto = false }
         }
+        tts = try {
+            if (temPacote(MOTOR_GOOGLE)) android.speech.tts.TextToSpeech(this, ouvinte, MOTOR_GOOGLE)
+            else android.speech.tts.TextToSpeech(this, ouvinte)
+        } catch (e: Exception) { estadoVoz = "sem-motor"; null }
     }
+
+    /** Recomeça a voz (ex.: depois de instalar o motor ou baixar o português). */
+    private fun reiniciarTts() {
+        try { tts?.shutdown() } catch (e: Exception) {}
+        tts = null; ttsPronto = false; estadoVoz = ""
+        iniciarTts()
+    }
+
+    private fun configurarVoz() {
+        val tentativas = mutableListOf<Intent>()
+        if (temPacote(MOTOR_GOOGLE)) {
+            tentativas.add(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(MOTOR_GOOGLE))
+            tentativas.add(Intent("com.android.settings.TTS_SETTINGS"))
+        } else {
+            tentativas.add(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$MOTOR_GOOGLE")))
+            tentativas.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$MOTOR_GOOGLE")))
+        }
+        for (i in tentativas) {
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) {}
+        }
+        Toast.makeText(this, "Não foi possível abrir as opções de voz", Toast.LENGTH_LONG).show()
+    }
+
     private fun falar(t: String) {
-        if (!ttsPronto) { falaPendente = t; iniciarTts(); return }
+        if (!ttsPronto) { falaPendente = t; if (estadoVoz != "") reiniciarTts() else iniciarTts(); return }
         tts?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "boasvindas")
     }
 
@@ -733,6 +767,8 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun midia(acao: String) = main.post { comandoMidia(acao) }
         @JavascriptInterface fun falar(texto: String) = main.post { this@MainActivity.falar(texto) }
+        @JavascriptInterface fun estadoVoz(): String = this@MainActivity.estadoVoz
+        @JavascriptInterface fun configurarVoz() = main.post { this@MainActivity.configurarVoz() }
         @JavascriptInterface fun pararFala() = main.post { try { tts?.stop() } catch (e: Exception) {} }
         @JavascriptInterface fun nomesApps(): String {
             val arr = JSONArray()

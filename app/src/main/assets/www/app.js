@@ -23,7 +23,7 @@
       manterTela: function () {},
       iconeApp: function () { return ''; },
       escolherTrilha: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
-      falar: function () {}, pararFala: function () {},
+      falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, configurarVoz: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
     };
@@ -35,7 +35,7 @@
   var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
-    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '', layout: 'luna', corLay: 'layout', modo: 'padrao' };
+    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '', layout: 'luna', corLay: 'layout', modo: 'padrao', corEspera: 'branco', veu: '2' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
   function salvar(k, v) { Adak.salvar(k, String(v)); }
 
@@ -682,12 +682,23 @@
   aplicarPapel();
 
   // ================================================================ tela de espera
+  function aplicarEspera() {
+    var esp = $('espera'), CORES_ESP = { branco: '#FFFFFF', ambar: '#FFB347', gelo: '#BFE6FF' };
+    esp.style.setProperty('--e-cor', pref('corEspera') === 'destaque' ? 'rgb(' + hexRgb(pref('acento')).join(',') + ')' : (CORES_ESP[pref('corEspera')] || '#fff'));
+    esp.dataset.veu = pref('veu');
+    document.querySelectorAll('#segCorEspera button').forEach(function (b) { b.classList.toggle('sel', b.dataset.corespera === pref('corEspera')); });
+    document.querySelectorAll('#segVeu button').forEach(function (b) { b.classList.toggle('sel', b.dataset.veu === pref('veu')); });
+    var ev = '';
+    try { ev = Adak.estadoVoz(); } catch (e) {}
+    $('estadoVoz').textContent = ev === 'ok' ? '· pronta' : ev === 'sem-dados' ? '· falta baixar português' : ev === 'sem-motor' ? '· sem motor de voz' : '';
+  }
   var esperaAtiva = false, ociosoDesde = Date.now();
   function entrarEspera() {
     if (esperaAtiva) return;
     esperaAtiva = true;
     aplicarPapel();
     app.classList.toggle('sem-velo', pref('veloEspera') !== '1');
+    aplicarEspera();
     $('espera').classList.add('ativa');
     Adak.manterTela(true);
   }
@@ -723,6 +734,7 @@
   chave('chVeloEspera', 'veloEspera');
 
   function atualizarAjustes() {
+    aplicarEspera();
     document.querySelectorAll('#segEspera button').forEach(function (b) { b.classList.toggle('sel', b.dataset.espera === pref('espera')); });
     var gps = Adak.temLocalizacao(), mid = Adak.temAcessoMidia();
     var pg = $('permGps'), pm = $('permMidia');
@@ -802,6 +814,9 @@
     else if (d.midia) Adak.midia(d.midia);
     else if (d.vol) Adak.volume(d.vol);
     else if (d.espera) { salvar('espera', d.espera); atualizarAjustes(); }
+    else if (d.corespera) { salvar('corEspera', d.corespera); atualizarAjustes(); }
+    else if (d.veu) { salvar('veu', d.veu); atualizarAjustes(); }
+    else if (d.acao === 'configurarVoz') { Adak.configurarVoz(); }
     else if (d.papel) {
       if (d.papel === 'personalizado' && !papelGaleria) { Adak.escolherPapel(); return; }
       if (d.papel === 'personalizado' && b.classList.contains('sel')) { Adak.escolherPapel(); return; }
@@ -829,7 +844,7 @@
     else if (d.acao === 'testarAbertura') { abertura(true); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['corLay', 'modo', 'layout', 'barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['corEspera', 'veu', 'corLay', 'modo', 'layout', 'barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
       aplicarTema(); montarBarra();
     }
