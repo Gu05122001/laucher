@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Prévia da multimídia</title>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="layouts.css">
 </head>
 <body>
 <div id="app">
@@ -90,6 +91,24 @@
             <i data-icon="arrow" class="cp-seta"></i>
           </button>
         </div>
+      </div>
+
+      <div class="h-x h-relogio"><b id="hHora">--:--</b><span id="hData"></span></div>
+      <div class="h-x h-marca"><b id="hMarca1">LUNA</b><span id="hMarca2"></span></div>
+      <div class="h-x h-gauge">
+        <svg viewBox="0 0 300 300" aria-hidden="true"><circle class="g-aro" cx="150" cy="150" r="146"/><path class="g-trilho" id="gTrilho"/><path class="g-valor" id="gValor"/><g id="gTicks"></g><line class="g-agulha" id="gAgulha" x1="150" y1="150" x2="150" y2="42"/><circle class="g-cubo" cx="150" cy="150" r="9"/></svg>
+        <div class="g-num"><b id="gVel">0</b><span>km/h</span></div>
+      </div>
+      <div class="h-x h-barra"><div class="hb-segs" id="hBar"></div><div class="hb-esc"><span>0</span><span>40</span><span>80</span><span>120</span><span>160</span><span>200</span></div></div>
+      <div class="h-x h-dados">
+        <div class="d-vel"><span>Velocidade</span><b id="dVel">0</b><small>km/h</small></div>
+        <div><span>Rumo</span><b id="dRumo">--</b></div>
+        <div><span>Altitude</span><b id="dAlt">--</b></div>
+        <div><span>Externa</span><b id="dTemp">--</b></div>
+      </div>
+      <div class="h-x h-bussola">
+        <svg viewBox="0 0 300 300" aria-hidden="true"><g id="bRosa"></g><path class="b-seta" d="M150 8l9 18h-18z"/></svg>
+        <div class="b-num"><b id="bRumo">--</b><span id="bGraus">parado</span></div>
       </div>
 
       <div class="dock">
@@ -208,6 +227,10 @@
     <section id="tema" class="tela">
       <div class="cab"><h1>Personalizar</h1><button class="restaurar" data-acao="restaurar">Restaurar padrão</button></div>
       <div class="ajustes tema">
+        <div class="cartao bloco bloco-layout">
+          <h2>Layout</h2>
+          <div class="layouts" id="layouts"></div>
+        </div>
         <div class="cartao bloco">
           <h2>Cor de destaque</h2>
           <div class="amostras" id="amAcento"></div>

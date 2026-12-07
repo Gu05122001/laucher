@@ -35,7 +35,7 @@
   var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
-    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '' };
+    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '', layout: 'luna' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
   function salvar(k, v) { Adak.salvar(k, String(v)); }
 
@@ -192,7 +192,22 @@
     Pintura.definir(modelo === 'jetta' ? pref('carro') : '');
     var bc = document.querySelector('.bloco-carro');
     if (bc) bc.classList.toggle('sem-pintura', modelo !== 'jetta');
+    aplicarLayout();
     atualizarTemaUI();
+  }
+  var LAYOUTS = [['luna', 'Luna'], ['painel', 'Painel'], ['oficina', 'Oficina'], ['wangan', 'Wangan'], ['grade', 'Grade'],
+    ['gti', 'GTI 84'], ['foto', 'Foto'], ['vitrine', 'Vitrine'], ['blocos', 'Blocos'], ['estrada', 'Estrada'], ['papel', 'Papel']];
+  var NOMES_MODELO = { jetta: 'Jetta', astra: 'Astra', fusca: 'Fusca' };
+  function aplicarLayout() {
+    var l = pref('layout'), ok = LAYOUTS.some(function (x) { return x[0] === l; });
+    if (!ok) l = 'luna';
+    LAYOUTS.forEach(function (x) { app.classList.remove('lay-' + x[0]); });
+    app.classList.toggle('lay', l !== 'luna');
+    if (l !== 'luna') app.classList.add('lay-' + l);
+    var mod = NOMES_MODELO[pref('modelo')] || 'Jetta';
+    if (l === 'vitrine') { $('hMarca1').textContent = mod; $('hMarca2').textContent = pref('logo1') + '  ' + pref('logo2'); }
+    else { $('hMarca1').textContent = pref('logo1'); $('hMarca2').textContent = pref('logo2'); }
+    document.querySelectorAll('#layouts button').forEach(function (b) { b.classList.toggle('sel', b.dataset.layout === l); });
   }
   function ajustarLogo() {
     var el = $('logo1'), tam = 16;
@@ -211,6 +226,14 @@
     return b;
   }
   function montarTemaUI() {
+    var lc = $('layouts');
+    LAYOUTS.forEach(function (x) {
+      var b = document.createElement('button');
+      b.dataset.layout = x[0];
+      b.innerHTML = '<img src="layouts/' + x[0] + '.webp" alt=""><span></span>';
+      b.lastChild.textContent = x[1];
+      lc.appendChild(b);
+    });
     var am = $('amAcento');
     ACENTOS.forEach(function (c) { am.appendChild(amostra(c, 'acento', c)); });
     var ac = $('amCarro');
@@ -462,6 +485,7 @@
     var dt = capital(d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
     $('hora').textContent = hm; $('eHora').textContent = hm;
     $('data').textContent = dt; $('eData').textContent = dt;
+    $('hHora').textContent = hm; $('hData').textContent = dt;
     var h = d.getHours();
     $('saudacao').textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   }
@@ -478,13 +502,56 @@
     $('tRumo').textContent = rumo;
     $('eRumo').textContent = rumo === '--' ? '' : rumo;
     $('tAlt').textContent = g.alt == null ? '-- m' : Math.round(g.alt) + ' m';
+    rumoGraus = g.rumo == null || velAlvo < 3 ? null : g.rumo;
   };
+  var rumoGraus = null, rosaAng = 0;
+  // velocímetro analógico, barra de giro e bússola (layouts)
+  (function () {
+    var cx = 150, cy = 150, r = 128, html = '';
+    function pt(ang, rr) { var a = (ang - 90) * Math.PI / 180; return [(cx + rr * Math.cos(a)).toFixed(1), (cy + rr * Math.sin(a)).toFixed(1)]; }
+    function arco(a0, a1, rr) { var p0 = pt(a0, rr), p1 = pt(a1, rr); return 'M' + p0 + 'A' + rr + ',' + rr + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ',1 ' + p1; }
+    window.__arcoGauge = function (v) { return arco(-135, -135 + 270 * Math.min(1, Math.max(0.001, v / 220)), r); };
+    $('gTrilho').setAttribute('d', arco(-135, 135, r));
+    for (var k = 0; k <= 44; k++) {
+      var ang = -135 + k * 270 / 44, forte = k % 4 === 0, a = pt(ang, forte ? 106 : 114), b = pt(ang, 120);
+      html += '<line class="' + (forte ? 'g-t forte' : 'g-t') + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+      if (forte) { var t = pt(ang, 88); html += '<text x="' + t[0] + '" y="' + t[1] + '">' + (k * 5) + '</text>'; }
+    }
+    $('gTicks').innerHTML = html;
+    var segs = '';
+    for (var i = 0; i < 40; i++) segs += '<i' + (i >= 32 ? ' class="alto"' : '') + '></i>';
+    $('hBar').innerHTML = segs;
+    var rosa = '', L = { 0: 'N', 90: 'L', 180: 'S', 270: 'O', 45: 'NE', 135: 'SE', 225: 'SO', 315: 'NO' };
+    for (var g2 = 0; g2 < 360; g2 += 5) {
+      var f = g2 % 45 === 0, p1 = pt(g2, f ? 112 : 120), p2 = pt(g2, 128);
+      rosa += '<line class="' + (f ? 'b-t forte' : 'b-t') + '" x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '"/>';
+      if (L[g2]) { var q = pt(g2, g2 % 90 === 0 ? 92 : 96); rosa += '<text class="' + (g2 % 90 === 0 ? 'card' : 'inter') + '" x="' + q[0] + '" y="' + q[1] + '" transform="rotate(' + g2 + ' ' + q[0] + ' ' + q[1] + ')">' + L[g2] + '</text>'; }
+    }
+    rosa += '<circle class="b-aro" cx="150" cy="150" r="132"/><circle class="b-aro2" cx="150" cy="150" r="64"/>';
+    $('bRosa').innerHTML = rosa;
+  })();
+  function atualizarExtras(v) {
+    if (!app.classList.contains('lay')) return;
+    $('gVel').textContent = v; $('dVel').textContent = v;
+    $('gAgulha').setAttribute('transform', 'rotate(' + (-135 + 270 * Math.min(1, velMostrada / 220)).toFixed(1) + ' 150 150)');
+    $('gValor').setAttribute('d', window.__arcoGauge(velMostrada));
+    var acesas = Math.round(Math.min(1, velMostrada / 200) * 40), segs = $('hBar').children;
+    for (var i = 0; i < segs.length; i++) segs[i].classList.toggle('on', i < acesas);
+    $('dRumo').textContent = $('tRumo').textContent; $('dAlt').textContent = $('tAlt').textContent; $('dTemp').textContent = $('tTemp').textContent;
+    if (rumoGraus != null) {
+      var alvo = -rumoGraus, dif = ((alvo - rosaAng) % 360 + 540) % 360 - 180;
+      rosaAng += dif * 0.3;
+      $('bRosa').setAttribute('transform', 'rotate(' + rosaAng.toFixed(1) + ' 150 150)');
+      $('bRumo').textContent = $('tRumo').textContent; $('bGraus').textContent = Math.round(rumoGraus) + '°';
+    } else { $('bRumo').textContent = '--'; $('bGraus').textContent = 'parado'; }
+  }
   // ponteiro suave: o número sobe/desce até o valor do GPS
   setInterval(function () {
     if (Date.now() - ultimoGps > 6000) velAlvo = 0; // sem sinal: zera
     velMostrada += (velAlvo - velMostrada) * 0.35;
     var v = Math.round(velMostrada);
     $('tVel').textContent = v; $('eVel').textContent = v;
+    atualizarExtras(v);
     $('eArco').setAttribute('stroke-dasharray', Math.min(100, velMostrada / 2) + ' 100'); // 0–200 km/h
   }, 200);
 
@@ -580,6 +647,7 @@
     var p = pref('papel');
     var url = p === 'personalizado' && papelGaleria ? papelGaleria : 'papeis/' + (PAPEIS[p] ? p : 'estudio') + '.jpg';
     $('esperaFundo').style.backgroundImage = 'url("' + url + '")';
+    app.style.setProperty('--foto', 'url("' + url + '")');
     document.querySelectorAll('.papel').forEach(function (el) { el.classList.toggle('sel', el.dataset.papel === p); });
   }
   function carregarGaleria() {
@@ -730,6 +798,7 @@
     else if (d.carro !== undefined && b.classList.contains('amostra')) { salvar('carro', d.carro); aplicarTema(); }
     else if (d.fundo) { salvar('fundo', d.fundo); aplicarTema(); }
     else if (d.estilo) { salvar('estilo', d.estilo); aplicarTema(); }
+    else if (d.layout) { salvar('layout', d.layout); aplicarLayout(); }
     else if (d.modelo) { salvar('modelo', d.modelo); aplicarTema(); }
     else if (d.som !== undefined && b.parentNode.id === 'segSom') {
       salvar('som', d.som); atualizarTemaUI();
@@ -741,7 +810,7 @@
     else if (d.acao === 'testarAbertura') { abertura(true); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['layout', 'barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
       aplicarTema(); montarBarra();
     }

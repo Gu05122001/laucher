@@ -1,0 +1,461 @@
+/* =====================================================================
+   Layouts da tela inicial. "Luna" é o padrão (app.css).
+   Cada layout é uma classe .lay-<nome> no #app e redefine paleta,
+   tipografia e a grade da Home. Sem brilhos, sem vidro: superfícies chapadas.
+   ===================================================================== */
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-600-italic.woff2) format("woff2");font-weight:600;font-style:italic}
+@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"DM Serif Display";src:url(fonts/dm-serif-display-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"DM Serif Display";src:url(fonts/dm-serif-display-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-300-normal.woff2) format("woff2");font-weight:300}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-800-normal.woff2) format("woff2");font-weight:800}
+
+/* extras da Home ficam escondidos no Luna */
+#home .h-x{display:none}
+
+/* ---------- miniaturas no Personalizar ---------- */
+.bloco-layout{grid-column:1/-1}
+.layouts{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.layouts::-webkit-scrollbar{display:none}
+.layouts button{flex-shrink:0;width:156px;display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:600;color:var(--medio);text-align:left}
+.layouts img{width:156px;height:88px;border-radius:10px;object-fit:cover;border:2px solid var(--linha);background:#111}
+.layouts button.sel img{border-color:var(--agua)}
+.layouts button.sel{color:var(--agua)}
+
+/* =====================================================================
+   BASE comum a todos os layouts alternativos
+   ===================================================================== */
+#app.lay{--fundo:rgb(var(--bg));--agua:rgb(var(--ac));--agua-08:rgba(var(--ac),.08);--agua-20:rgba(var(--ac),.18);--brilho:transparent;
+  --card:rgb(var(--s1));--btn:rgba(127,127,127,.08);--raio:8px;--fn:var(--disp);
+  background:var(--fundo);color:var(--texto)}
+#app.lay::after{display:none}
+#app.lay .cartao{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:none}
+#app.lay .rail{background:rgb(var(--r1));border-right:1px solid var(--linha)}
+#app.lay .nav{border-radius:var(--raio)}
+#app.lay .volume{background:var(--card);border:1px solid var(--linha);box-shadow:none}
+#app.lay .nav.ativo{background:var(--agua-08)}
+#app.lay .nav.ativo i{filter:none}
+#app.lay .nav.ativo::before{box-shadow:none}
+#app.lay :is(.rapidos button,.fontes button,.dock button,.controles button,.transporte button,.fg,.grade button,.acao,.segmentos){box-shadow:none;border-radius:var(--raio)}
+#app.lay :is(.rapidos button,.fontes button,.dock button,.controles button){background:var(--btn);border:1px solid var(--linha)}
+#app.lay .controles button{border-radius:50%}
+#app.lay .play{background:var(--agua)!important;box-shadow:none!important;color:var(--tinta)}
+#app.lay .cp-ico{background:var(--agua);box-shadow:none;color:var(--tinta);border-radius:var(--raio)}
+#app.lay .carplay{background:var(--card);border:1px solid var(--linha);box-shadow:none;border-radius:var(--raio);height:auto;min-height:86px}
+#app.lay .carplay::before{display:none}
+#app.lay .velo b{text-shadow:none}
+#app.lay .fg{background:var(--card);border:1px solid var(--linha)}
+#app.lay .fg::before,#app.lay .fg::after{display:none}
+#app.lay .fg i{filter:none}
+#app.lay .agora-linha .ag-capa{background:var(--btn)}
+#app.lay .ponto.ativo{box-shadow:none}
+#app.lay .dock{height:auto}
+#app.lay .dock .ico{box-shadow:none}
+#app.lay .ondas b{background:var(--agua)}
+#app.lay h1,#app.lay .hora,#app.lay .clima-mini,#app.lay .agora b,#app.lay .cp-txt b,#app.lay .velo b,#app.lay .chip b{font-family:var(--fn)}
+
+#app.lay #home.ativa{display:grid;gap:12px;min-height:0}
+#app.lay #home :is(.topo,.coluna,.carro,.carro-cab,.carro-cab>div:first-child){display:contents}
+#app.lay #home > *,#app.lay #home .topo *{min-width:0}
+#app.lay #home h1{grid-area:sd}
+#app.lay #home .chips{grid-area:ch;margin:0}
+#app.lay #home .velo{grid-area:ve}
+#app.lay #home .palco{grid-area:pa;margin:0;min-height:0;overflow:hidden}
+#app.lay #home .palco :is(.luz,.piso,.anel,.sombra-chao){display:none}
+#app.lay #home .rapidos{grid-area:ra;margin:0}
+#app.lay #home .player{grid-area:pl;min-height:0}
+#app.lay #home .carplay{grid-area:cp}
+#app.lay #home .dock{grid-area:dk}
+#app.lay #home .h-relogio{grid-area:hr}
+#app.lay #home .h-marca{grid-area:mk}
+#app.lay #home .h-gauge{grid-area:ga}
+#app.lay #home .h-barra{grid-area:hb}
+#app.lay #home .h-dados{grid-area:dd}
+#app.lay #home .h-bussola{grid-area:bs}
+#app.lay #giro{width:var(--gw,460px);top:50%;transform:translate(-50%,-50%);-webkit-box-reflect:none}
+
+/* peças reutilizáveis */
+.h-relogio{flex-direction:column;justify-content:center}
+.h-relogio b{font-family:var(--fn);font-weight:600;line-height:.9}
+.h-relogio span{font-size:14px;color:var(--medio)}
+.h-marca{position:relative;flex-direction:column;justify-content:center}
+.h-gauge{position:relative;align-items:center;justify-content:center;min-height:0}
+.h-gauge svg{height:100%;max-width:100%;aspect-ratio:1}
+.g-aro{fill:var(--g-fundo,none);stroke:var(--linha);stroke-width:1.5}
+.g-trilho{fill:none;stroke:var(--g-trilho,rgba(127,127,127,.18));stroke-width:6}
+.g-valor{fill:none;stroke:var(--g-valor,var(--agua));stroke-width:6}
+.g-t{stroke:var(--suave);stroke-width:1.5}
+.g-t.forte{stroke:var(--texto);stroke-width:3}
+#gTicks text{fill:var(--medio);font:600 15px var(--fn);text-anchor:middle;dominant-baseline:central}
+.g-agulha{stroke:var(--g-agulha,var(--agua));stroke-width:4;stroke-linecap:round}
+.g-cubo{fill:var(--texto)}
+.g-num{position:absolute;left:0;right:0;bottom:16%;display:flex;flex-direction:column;align-items:center;line-height:1}
+.g-num b{font-family:var(--fn);font-size:54px;font-weight:700}
+.g-num span{font-size:12px;letter-spacing:2px;color:var(--suave);text-transform:uppercase;margin-top:4px}
+.h-barra{flex-direction:column;justify-content:center;gap:6px}
+.hb-segs{display:flex;gap:3px;height:28px}
+.hb-segs i{flex:1;background:rgba(127,127,127,.14);transform:skewX(-18deg)}
+.hb-segs i.on{background:var(--texto)}
+.hb-segs i.alto.on{background:var(--agua)}
+.hb-esc{display:flex;justify-content:space-between;font:italic 600 13px var(--fn);color:var(--suave)}
+.h-dados{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;align-content:stretch}
+.h-dados>div{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px}
+.h-dados span{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--suave)}
+.h-dados b{font-family:var(--fn);font-size:26px;font-weight:600}
+.h-dados .d-vel{grid-column:1/-1}
+.h-dados .d-vel b{font-size:64px;line-height:.9}
+.h-dados small{font-size:12px;color:var(--suave);letter-spacing:1px}
+.h-bussola{position:relative;align-items:center;justify-content:center;min-height:0}
+.h-bussola svg{height:100%;max-width:100%;aspect-ratio:1}
+.b-t{stroke:var(--suave);stroke-width:1.2}.b-t.forte{stroke:var(--texto);stroke-width:2.5}
+#bRosa text{font:600 16px var(--fn);fill:var(--medio);text-anchor:middle;dominant-baseline:central}
+#bRosa text.card{font-size:22px;fill:var(--texto)}
+.b-aro{fill:none;stroke:var(--linha)}.b-aro2{fill:none;stroke:var(--linha);stroke-dasharray:2 5}
+.b-seta{fill:var(--agua)}
+.b-num{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1}
+.b-num b{font-family:var(--fn);font-size:44px;font-weight:700}
+.b-num span{font-size:13px;color:var(--suave);margin-top:4px}
+
+/* =====================================================================
+   1. PAINEL — quadro de instrumentos: velocímetro no centro
+   ===================================================================== */
+#app.lay-painel{--bg:13,14,15;--s1:21,22,24;--r1:10,11,12;--ac:232,70,52;--tinta:#fff;
+  --texto:#ECECE8;--medio:#9C9EA0;--suave:#5F6266;--linha:rgba(255,255,255,.08);--fn:"Barlow Condensed",sans-serif;--raio:6px;--gw:300px}
+#app.lay-painel #home.ativa{grid-template-columns:280px 1fr 280px;grid-template-rows:1fr auto auto 78px;
+  grid-template-areas:"pl ga pa" "pl ga dd" "cp ga dd" "dk dk dk"}
+#app.lay-painel #home :is(h1,.chips,.velo,.rapidos){display:none}
+#app.lay-painel #home .h-gauge{display:flex;padding:6px 0}
+#app.lay-painel #home .h-dados{display:grid;grid-template-columns:1fr 1fr;background:var(--linha);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+#app.lay-painel .h-dados>div{background:var(--card)}
+#app.lay-painel .h-dados .d-vel{display:none}
+#app.lay-painel .h-dados>div:last-child{grid-column:1/-1}
+#app.lay-painel .g-num b{font-size:72px}
+#app.lay-painel #home .palco{border-bottom:1px solid var(--linha)}
+#app.lay-painel .dock{grid-template-columns:repeat(6,1fr);gap:8px}
+#app.lay-painel .dock button{flex-direction:row;gap:10px;font:600 17px var(--fn);letter-spacing:.5px;text-transform:uppercase;color:var(--texto)}
+#app.lay-painel .dock .ico{width:auto;height:auto;background:none}
+#app.lay-painel .dock .ico i{width:20px;height:20px;color:var(--suave)}
+#app.lay-painel .player .ondas{display:none}
+#app.lay-painel .agora b{font-size:22px}
+#app.lay-painel .fontes{grid-template-columns:1fr;gap:6px}
+#app.lay-painel .fontes button{font:600 16px var(--fn);text-transform:uppercase;letter-spacing:1px;text-align:left;padding:0 14px}
+
+/* =====================================================================
+   2. OFICINA — scanner OBD / terminal âmbar
+   ===================================================================== */
+#app.lay-oficina{--bg:9,9,8;--s1:9,9,8;--r1:9,9,8;--ac:242,176,58;--tinta:#0B0904;
+  --texto:#F2B03A;--medio:rgba(242,176,58,.72);--suave:rgba(242,176,58,.45);--linha:rgba(242,176,58,.28);
+  --fn:"IBM Plex Mono",monospace;--disp:"IBM Plex Mono",monospace;--raio:0;--btn:transparent;--gw:420px;
+  font-family:"IBM Plex Mono",monospace;
+  background:repeating-linear-gradient(0deg,rgba(242,176,58,.025) 0 1px,transparent 1px 3px),rgb(9,9,8)}
+#app.lay-oficina .rail{border-right:1px solid var(--linha);background:transparent}
+#app.lay-oficina .nav span,#app.lay-oficina .logo{text-transform:uppercase}
+#app.lay-oficina #home.ativa{grid-template-columns:300px 1fr 300px;grid-template-rows:1.5fr 1fr 64px;
+  grid-template-areas:"dd pa pl" "dd pa cp" "dk dk dk";gap:10px}
+#app.lay-oficina #home :is(h1,.chips,.velo,.rapidos){display:none}
+#app.lay-oficina #home .h-dados{display:flex;flex-direction:column;border:1px solid var(--linha);padding:6px 0}
+#app.lay-oficina .h-dados>div{flex-direction:row;align-items:baseline;justify-content:space-between;padding:12px 16px;border-bottom:1px dashed var(--linha)}
+#app.lay-oficina .h-dados>div:last-child{border-bottom:none}
+#app.lay-oficina .h-dados .d-vel{flex-direction:column;align-items:flex-start}
+#app.lay-oficina .h-dados .d-vel b{font-size:84px;font-weight:500;letter-spacing:-3px}
+#app.lay-oficina .h-dados span{color:var(--suave);font-size:12px}
+#app.lay-oficina .h-dados b{font-size:22px;font-weight:500}
+#app.lay-oficina #home .palco{border:1px solid var(--linha)}
+#app.lay-oficina #home .palco::before{content:"VEÍCULO ── MODO 360";position:absolute;left:14px;top:10px;font-size:12px;letter-spacing:1px;color:var(--suave)}
+#app.lay-oficina #giro{filter:grayscale(1) sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(.8) contrast(1.2)}
+#app.lay-oficina .cartao{border:1px solid var(--linha)}
+#app.lay-oficina .player .ondas b{border-radius:0;opacity:.5}
+#app.lay-oficina .agora b{font-size:15px;font-weight:600}
+#app.lay-oficina .fontes button,#app.lay-oficina .dock button,#app.lay-oficina .rapidos button{text-transform:uppercase;font-size:13px;letter-spacing:1px;color:var(--texto)}
+#app.lay-oficina .controles button{border-radius:0;border:1px solid var(--linha);background:transparent}
+#app.lay-oficina .play{border-radius:0!important}
+#app.lay-oficina .dock{grid-template-columns:repeat(6,1fr);gap:8px}
+#app.lay-oficina .dock button{flex-direction:row;gap:8px}
+#app.lay-oficina .dock button::before{content:"[";color:var(--suave)}
+#app.lay-oficina .dock button::after{content:"]";color:var(--suave)}
+#app.lay-oficina .dock .ico{display:none}
+#app.lay-oficina .cp-ico{width:44px;height:44px;background:transparent;border:1px solid var(--texto);color:var(--texto)}
+#app.lay-oficina .cp-txt b{font-size:20px;text-transform:uppercase}
+#app.lay-oficina .status{border-bottom:1px solid var(--linha);margin:0 16px 12px;padding:0}
+
+/* =====================================================================
+   3. WANGAN — tuner japonês: preto, vermelho, itálico condensado
+   ===================================================================== */
+#app.lay-wangan{--bg:8,8,9;--s1:17,17,19;--r1:8,8,9;--ac:226,30,44;--tinta:#fff;
+  --texto:#F3F3EF;--medio:#A9A9A6;--suave:#66666A;--linha:rgba(255,255,255,.09);--fn:"Barlow Condensed",sans-serif;--raio:2px;--gw:560px}
+#app.lay-wangan #home.ativa{grid-template-columns:330px 1fr;grid-template-rows:62px 1fr 104px 72px;
+  grid-template-areas:"hb hb" "ve pa" "pl cp" "dk dk"}
+#app.lay-wangan #home :is(h1,.rapidos){display:none}
+#app.lay-wangan #home .h-barra{display:flex}
+#app.lay-wangan #home .velo{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding-left:6px}
+#app.lay-wangan .velo b{font:italic 800 150px/0.85 var(--fn);letter-spacing:-4px}
+#app.lay-wangan .velo span{font:italic 600 22px var(--fn);letter-spacing:4px;color:var(--agua);text-transform:uppercase}
+#app.lay-wangan #home .velo::before{content:"";position:absolute;left:-16px;top:18%;width:8px;height:64%;background:var(--agua);transform:skewX(-18deg)}
+#app.lay-wangan #home .chips{grid-area:ve;align-self:end;justify-self:start;padding:0 0 10px 6px}
+#app.lay-wangan .chip{border-radius:0;background:none;border:none;border-left:2px solid var(--agua);height:24px;padding:0 10px}
+#app.lay-wangan .chip b{font:italic 600 20px var(--fn)}
+#app.lay-wangan .chip i{display:none}
+#app.lay-wangan #home .palco{background:repeating-linear-gradient(-60deg,rgba(255,255,255,.025) 0 2px,transparent 2px 14px)}
+#app.lay-wangan .player{flex-direction:row;align-items:center;padding:12px 16px;gap:12px}
+#app.lay-wangan .player :is(.ondas,.fontes){display:none}
+#app.lay-wangan .player-cab{flex:1;min-width:0}
+#app.lay-wangan .controles{margin:0;gap:8px}
+#app.lay-wangan .controles button{width:48px;height:48px}
+#app.lay-wangan .play{width:56px!important;height:56px!important}
+#app.lay-wangan .agora b{font:italic 600 22px var(--fn)}
+#app.lay-wangan .cp-txt b{font:italic 800 30px var(--fn);text-transform:uppercase}
+#app.lay-wangan .carplay{border-left:4px solid var(--agua)}
+#app.lay-wangan .dock{grid-template-columns:repeat(6,1fr);gap:6px}
+#app.lay-wangan .dock button{flex-direction:row;font:italic 600 18px var(--fn);text-transform:uppercase;color:var(--texto);transform:skewX(-10deg)}
+#app.lay-wangan .dock button>*{transform:skewX(10deg)}
+#app.lay-wangan .dock .ico{width:auto;height:auto;background:none}
+#app.lay-wangan .dock .ico i{width:18px;height:18px;color:var(--agua)}
+#app.lay-wangan .hora{font:italic 700 26px var(--fn)}
+
+/* =====================================================================
+   4. GRADE — tipografia suíça, filetes, números enormes
+   ===================================================================== */
+#app.lay-grade{--bg:12,12,12;--s1:12,12,12;--r1:12,12,12;--ac:255,84,0;--tinta:#fff;
+  --texto:#F4F4F0;--medio:#A2A29C;--suave:#64645F;--linha:rgba(244,244,240,.16);--fn:Inter,sans-serif;--disp:Inter,sans-serif;--raio:0;--btn:transparent;--gw:470px}
+#app.lay-grade .rail{border-right:1px solid var(--linha)}
+#app.lay-grade #home.ativa{grid-template-columns:1fr 1fr 300px;grid-template-rows:132px 1fr auto 60px;gap:0 24px;
+  grid-template-areas:"hr hr ve" "pa pa pl" "pa pa cp" "dk dk dk"}
+#app.lay-grade #home :is(h1,.chips,.rapidos){display:none}
+#app.lay-grade #home .h-relogio{display:flex;border-top:2px solid var(--texto)}
+#app.lay-grade .h-relogio b{font:300 112px/1 Inter;letter-spacing:-6px;margin-top:6px}
+#app.lay-grade .h-relogio span{font-size:13px;letter-spacing:.5px;margin-top:6px}
+#app.lay-grade #home .velo{flex-direction:column;align-items:flex-start;justify-content:flex-start;border-top:2px solid var(--agua);padding-top:10px}
+#app.lay-grade .velo b{font:800 84px/1 Inter;letter-spacing:-4px}
+#app.lay-grade .velo span{font-size:13px;color:var(--medio);margin-top:6px}
+#app.lay-grade #home .palco{border-top:1px solid var(--linha);margin-top:16px}
+#app.lay-grade .cartao{background:transparent;border:none;border-top:1px solid var(--linha);border-radius:0}
+#app.lay-grade #home .player{margin-top:16px;padding:14px 0}
+#app.lay-grade .player .ondas{display:none}
+#app.lay-grade .agora b{font:700 20px Inter;letter-spacing:-.3px}
+#app.lay-grade .fontes{display:none}
+#app.lay-grade .fontes button{text-align:left;border:none;border-bottom:1px solid var(--linha);border-radius:0;height:40px;font-size:15px;color:var(--texto)}
+#app.lay-grade .controles{justify-content:flex-start;gap:12px}
+#app.lay-grade .controles button{width:48px;height:48px;border-radius:0}
+#app.lay-grade .play{border-radius:0!important;width:56px!important;height:56px!important}
+#app.lay-grade .carplay{padding:14px 0;min-height:0}
+#app.lay-grade .cp-ico{width:44px;height:44px;border-radius:0}
+#app.lay-grade .cp-txt b{font:700 22px Inter;letter-spacing:-.4px}
+#app.lay-grade .dock{grid-template-columns:repeat(6,1fr);gap:0;border-top:2px solid var(--texto);counter-reset:n}
+#app.lay-grade .dock button{border:none;border-right:1px solid var(--linha);border-radius:0;flex-direction:row;justify-content:flex-start;padding:0 12px;
+  font:600 15px Inter;color:var(--texto);gap:8px;counter-increment:n}
+#app.lay-grade .dock button::before{content:"0" counter(n);font-weight:400;color:var(--suave);font-size:12px}
+#app.lay-grade .dock .ico{display:none}
+#app.lay-grade .hora{font:700 20px Inter;letter-spacing:-.3px}
+
+/* =====================================================================
+   5. GTI 84 — painel anos 80: laranja de mostrador, plástico canelado
+   ===================================================================== */
+#app.lay-gti{--bg:22,16,12;--s1:30,23,18;--r1:18,13,10;--ac:255,138,30;--tinta:#1A0F05;
+  --texto:#FF9A2E;--medio:rgba(255,154,46,.75);--suave:rgba(255,154,46,.42);--linha:rgba(255,154,46,.2);
+  --fn:"Barlow Condensed",sans-serif;--disp:"Barlow Condensed",sans-serif;--raio:4px;--gw:330px;--g-agulha:#FF4A1C;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 5px),rgb(22,16,12)}
+#app.lay-gti .cartao{background:rgb(14,10,8);border:1px solid rgba(0,0,0,.6);box-shadow:inset 0 2px 10px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.04)}
+#app.lay-gti #home.ativa{grid-template-columns:330px 1fr 290px;grid-template-rows:1fr auto 74px;
+  grid-template-areas:"ga pa pl" "ga dd cp" "dk dk dk"}
+#app.lay-gti #home :is(h1,.chips,.velo,.rapidos){display:none}
+#app.lay-gti #home .h-gauge{display:flex;background:rgb(10,7,5);border-radius:50%;box-shadow:inset 0 0 0 10px rgb(28,21,16),inset 0 0 30px rgba(0,0,0,.9);align-self:center;aspect-ratio:1}
+#app.lay-gti .g-t.forte,.lay-gti .g-cubo{stroke:var(--texto);fill:var(--texto)}
+#app.lay-gti .g-valor{display:none}
+#app.lay-gti .g-trilho{stroke:none}
+#app.lay-gti .g-num b,#app.lay-gti #gTicks text,#app.lay-gti .h-dados b{text-shadow:0 0 8px rgba(255,138,30,.55)}
+#app.lay-gti #home .h-dados{display:grid;grid-template-columns:repeat(3,1fr);background:rgb(10,7,5);border-radius:var(--raio);box-shadow:inset 0 2px 10px rgba(0,0,0,.8)}
+#app.lay-gti .h-dados .d-vel{display:none}
+#app.lay-gti .h-dados b{font-weight:500;font-size:30px;letter-spacing:1px}
+#app.lay-gti #home .palco{background:radial-gradient(ellipse 60% 40% at 50% 70%,rgba(255,138,30,.06),transparent)}
+#app.lay-gti .player .ondas b{border-radius:0}
+#app.lay-gti .agora b{font-size:22px;font-weight:500;letter-spacing:.5px;text-transform:uppercase}
+#app.lay-gti .fontes button,#app.lay-gti .dock button{font:500 17px var(--fn);letter-spacing:1px;text-transform:uppercase;color:var(--texto);background:rgb(14,10,8);border:1px solid rgba(0,0,0,.7)}
+#app.lay-gti .dock{grid-template-columns:repeat(6,1fr);gap:6px}
+#app.lay-gti .dock button{flex-direction:row;gap:8px}
+#app.lay-gti .dock .ico{width:auto;height:auto;background:none}
+#app.lay-gti .dock .ico i{color:var(--texto);width:18px;height:18px}
+#app.lay-gti .cp-txt b{font-size:26px;font-weight:500;text-transform:uppercase;letter-spacing:1px}
+#app.lay-gti .rail{background:rgb(14,10,8)}
+
+/* =====================================================================
+   6. FOTO — sua foto de fundo, relógio grande, quase nada na frente
+   ===================================================================== */
+#app.lay-foto{--bg:0,0,0;--s1:0,0,0;--r1:0,0,0;--ac:255,255,255;--tinta:#111;
+  --texto:#FFFFFF;--medio:rgba(255,255,255,.78);--suave:rgba(255,255,255,.55);--linha:rgba(255,255,255,.16);
+  --fn:Inter,sans-serif;--disp:Inter,sans-serif;--raio:14px;--card:rgba(10,10,10,.42);--btn:rgba(10,10,10,.35);
+  background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 35%,rgba(0,0,0,.6)),var(--foto) center/cover,#000}
+#app.lay-foto .rail{background:rgba(0,0,0,.35);border-right:none}
+#app.lay-foto .status .hora{visibility:hidden}
+#app.lay-foto #home.ativa{grid-template-columns:1fr 290px;grid-template-rows:1fr 96px 84px;
+  grid-template-areas:"hr ve" "pl cp" "dk dk"}
+#app.lay-foto #home :is(h1,.chips,.palco,.rapidos){display:none}
+#app.lay-foto #home .h-relogio{display:flex;justify-content:flex-start;padding-top:6px}
+#app.lay-foto .h-relogio b{font:200 150px/1 Inter;font-weight:300;letter-spacing:-7px;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+#app.lay-foto .h-relogio span{font-size:18px;color:#fff;margin-top:8px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+#app.lay-foto #home .velo{align-self:start;justify-self:end;flex-direction:column;align-items:flex-end;padding-top:14px}
+#app.lay-foto .velo b{font:300 64px/1 Inter;letter-spacing:-2px}
+#app.lay-foto .velo span{color:#fff}
+#app.lay-foto .cartao,#app.lay-foto .dock button{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:none}
+#app.lay-foto .player{flex-direction:row;align-items:center;padding:10px 16px;gap:14px}
+#app.lay-foto .player :is(.ondas,.fontes){display:none}
+#app.lay-foto .player-cab{flex:1;min-width:0}
+#app.lay-foto .controles{margin:0;gap:10px}
+#app.lay-foto .controles button{width:48px;height:48px;background:transparent;border:none}
+#app.lay-foto .play{width:56px!important;height:56px!important}
+#app.lay-foto .carplay{min-height:0}
+#app.lay-foto .cp-ico{border-radius:12px}
+#app.lay-foto .dock{grid-template-columns:repeat(6,1fr);gap:10px}
+#app.lay-foto .dock button{color:#fff;font-weight:500}
+#app.lay-foto .dock .ico{background:none;width:auto;height:auto}
+#app.lay-foto .dock .ico i{color:#fff;width:24px;height:24px}
+
+/* =====================================================================
+   7. VITRINE — showroom claro, carro enorme, nome do modelo atrás
+   ===================================================================== */
+#app.lay-vitrine{--bg:224,224,220;--s1:236,236,232;--r1:214,214,209;--ac:20,20,20;--tinta:#fff;
+  --texto:#141414;--medio:#55554F;--suave:#8C8C85;--linha:rgba(0,0,0,.1);--fn:Inter,sans-serif;--disp:Inter,sans-serif;--raio:12px;
+  --card:rgb(240,240,236);--btn:rgb(240,240,236);--gw:560px;
+  background:radial-gradient(ellipse 70% 55% at 50% 45%,#F3F3F0,rgb(224,224,220) 70%)}
+#app.lay-vitrine .rail{background:transparent;border-right:1px solid var(--linha)}
+#app.lay-vitrine #home.ativa{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 88px 80px;
+  grid-template-areas:"sd ve" "pa pa" "pl cp" "dk dk"}
+#app.lay-vitrine #home .chips,#app.lay-vitrine #home .rapidos{display:none}
+#app.lay-vitrine #home h1{font:700 15px Inter;letter-spacing:3px;text-transform:uppercase;color:var(--medio);align-self:center}
+#app.lay-vitrine #home .velo{justify-self:end}
+#app.lay-vitrine .velo b{font:800 40px Inter;letter-spacing:-1.5px}
+#app.lay-vitrine #home .h-marca{display:flex;grid-area:pa;align-items:center;justify-content:center;z-index:0;margin-top:-30px}
+#app.lay-vitrine .h-marca b{font:800 220px/1 Inter;letter-spacing:-12px;color:rgba(0,0,0,.075);text-transform:uppercase;margin-top:-40px}
+#app.lay-vitrine .h-marca span{display:none;font-size:12px;letter-spacing:3px;color:var(--suave);text-transform:uppercase}
+#app.lay-vitrine #home .palco{z-index:1;overflow:visible}
+#app.lay-vitrine #home .palco .sombra-chao{display:block;width:62%;bottom:10%;height:60px;opacity:.35}
+#app.lay-vitrine #giro{top:52%}
+#app.lay-vitrine .player{flex-direction:row;align-items:center;padding:10px 16px;gap:12px}
+#app.lay-vitrine .player :is(.ondas,.fontes){display:none}
+#app.lay-vitrine .player-cab{flex:1;min-width:0}
+#app.lay-vitrine .controles{margin:0;gap:8px}
+#app.lay-vitrine .controles button{width:46px;height:46px;background:transparent;border:none}
+#app.lay-vitrine .play{width:54px!important;height:54px!important;color:#fff}
+#app.lay-vitrine .carplay{min-height:0}
+#app.lay-vitrine .cp-ico{color:#fff}
+#app.lay-vitrine .dock{grid-template-columns:repeat(6,1fr);gap:8px}
+#app.lay-vitrine .dock button{flex-direction:row;gap:10px;font-weight:600;color:var(--texto)}
+#app.lay-vitrine .dock .ico{width:30px;height:30px;border-radius:8px}
+#app.lay-vitrine .dock .ico i{width:17px;height:17px;color:#fff}
+#app.lay-vitrine .ponto.ativo{background:#1BA65A}
+
+/* =====================================================================
+   8. BLOCOS — ladrilhos chapados em cores de tinta fosca
+   ===================================================================== */
+#app.lay-blocos{--bg:26,25,23;--s1:38,37,34;--r1:20,19,18;--ac:233,220,196;--tinta:#1E1C18;
+  --texto:#F1ECE2;--medio:rgba(241,236,226,.75);--suave:rgba(241,236,226,.5);--linha:rgba(241,236,226,.1);
+  --fn:"Barlow Condensed",sans-serif;--disp:"Barlow Condensed",sans-serif;--raio:4px;--gw:420px;gap:0}
+#app.lay-blocos #home.ativa{grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr 78px;gap:8px;
+  grid-template-areas:"pa ve hr" "pa pl cp" "dk dk dk"}
+#app.lay-blocos #home :is(h1,.chips,.rapidos){display:none}
+#app.lay-blocos #home .palco{background:#2F3B45;border-radius:var(--raio)}
+#app.lay-blocos #home .palco::after{content:"LUNA";position:absolute;left:18px;top:14px;font:700 20px var(--fn);letter-spacing:4px;color:rgba(255,255,255,.55)}
+#app.lay-blocos #home .velo{background:#B4502E;border-radius:var(--raio);flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:16px 18px;color:#fff}
+#app.lay-blocos .velo b{font:700 96px/0.85 var(--fn)}
+#app.lay-blocos .velo span{color:rgba(255,255,255,.8);font:600 16px var(--fn);letter-spacing:2px;text-transform:uppercase}
+#app.lay-blocos #home .h-relogio{display:flex;background:#E9DCC4;color:#1E1C18;border-radius:var(--raio);justify-content:flex-end;padding:16px 18px}
+#app.lay-blocos .h-relogio b{font:700 80px/0.85 var(--fn);color:#1E1C18}
+#app.lay-blocos .h-relogio span{color:rgba(30,28,24,.7);font:600 15px var(--fn);text-transform:uppercase;letter-spacing:1px;margin-top:8px}
+#app.lay-blocos .player{background:#D7C49B;border:none;color:#1E1C18;padding:14px 16px}
+#app.lay-blocos .player :is(.ondas,.fontes){display:none}
+#app.lay-blocos .player .agora b{color:#1E1C18;font-size:24px}
+#app.lay-blocos .player .agora span{color:rgba(30,28,24,.65)}
+#app.lay-blocos .player .controles button{background:transparent;border:none;color:#1E1C18}
+#app.lay-blocos .play{background:#1E1C18!important;color:#D7C49B!important}
+#app.lay-blocos .carplay{background:#5E6B34;border:none;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:16px 18px}
+#app.lay-blocos .cp-ico{background:rgba(255,255,255,.16);color:#fff}
+#app.lay-blocos .cp-seta{display:none}
+#app.lay-blocos .cp-txt{flex:none}
+#app.lay-blocos .cp-txt b{font-size:34px;text-transform:uppercase}
+#app.lay-blocos .cp-txt small{color:rgba(255,255,255,.75)}
+#app.lay-blocos .dock{grid-template-columns:repeat(6,1fr);gap:8px}
+#app.lay-blocos .dock button{border:none;flex-direction:row;font:600 18px var(--fn);text-transform:uppercase;letter-spacing:1px;color:#fff}
+#app.lay-blocos .dock button:nth-child(1){background:#3E5C76}
+#app.lay-blocos .dock button:nth-child(2){background:#8A6D3B}
+#app.lay-blocos .dock button:nth-child(3){background:#8E3B34}
+#app.lay-blocos .dock button:nth-child(4){background:#3F6B4E}
+#app.lay-blocos .dock button:nth-child(5){background:#4D4A6B}
+#app.lay-blocos .dock button:nth-child(6){background:#5B5751}
+#app.lay-blocos .dock .ico{width:auto;height:auto;background:none}
+#app.lay-blocos .dock .ico i{color:#fff;width:20px;height:20px}
+
+/* =====================================================================
+   9. ESTRADA — bússola grande, curvas de nível, amarelo de faixa
+   ===================================================================== */
+#app.lay-estrada{--bg:16,21,19;--s1:22,28,26;--r1:13,17,16;--ac:240,198,74;--tinta:#16140A;
+  --texto:#E8EDE7;--medio:#A0ACA3;--suave:#647168;--linha:rgba(232,237,231,.1);--fn:"Barlow Condensed",sans-serif;--disp:"Barlow Condensed",sans-serif;--raio:6px;--gw:380px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400' fill='none' stroke='%23E8EDE7' stroke-opacity='.045'%3E%3Cpath d='M-20 320c90-40 160 30 260-10s150-120 250-90 120 70 160 60'/%3E%3Cpath d='M-20 280c80-40 170 20 250-20s160-110 260-80 110 60 150 50'/%3E%3Cpath d='M-20 240c90-50 160 10 250-30s150-100 260-70 110 50 150 40'/%3E%3Cpath d='M-20 200c80-50 170 0 240-40s160-80 270-60 110 40 150 30'/%3E%3Cpath d='M-20 160c90-40 160-10 230-50s170-60 280-50 110 30 150 20'/%3E%3Cpath d='M-20 120c70-30 160-20 230-50s170-40 280-40 110 20 150 10'/%3E%3Cpath d='M-20 80c90-30 160-30 240-50s150-20 260-20 110 10 160 0'/%3E%3Cpath d='M-20 360c90-30 170 40 270 0s150-130 250-100 120 80 160 70'/%3E%3C/svg%3E") 0 0/600px 400px,rgb(16,21,19)}
+#app.lay-estrada #home.ativa{grid-template-columns:360px 1fr 290px;grid-template-rows:1fr auto 74px;
+  grid-template-areas:"bs pa pl" "bs dd cp" "dk dk dk"}
+#app.lay-estrada #home :is(h1,.chips,.velo,.rapidos){display:none}
+#app.lay-estrada #home .h-bussola{display:flex}
+#app.lay-estrada #home .h-dados{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--linha)}
+#app.lay-estrada .h-dados .d-vel{flex-direction:row;align-items:baseline;gap:10px;padding:6px 14px}
+#app.lay-estrada .h-dados .d-vel span{order:3}
+#app.lay-estrada .h-dados .d-vel b{font-size:72px;font-weight:700}
+#app.lay-estrada .h-dados .d-vel small{color:var(--agua);font-size:16px}
+#app.lay-estrada .h-dados>div:not(.d-vel){border-left:1px solid var(--linha)}
+#app.lay-estrada .h-dados>div:nth-child(2){border-left:none}
+#app.lay-estrada .cartao{background:rgba(22,28,26,.86)}
+#app.lay-estrada .agora b{font-size:22px}
+#app.lay-estrada .fontes button{font:600 16px var(--fn);text-transform:uppercase;letter-spacing:1px}
+#app.lay-estrada .cp-txt b{font-size:26px;text-transform:uppercase}
+#app.lay-estrada .dock{grid-template-columns:repeat(6,1fr);gap:8px}
+#app.lay-estrada .dock button{flex-direction:row;gap:10px;font:600 17px var(--fn);text-transform:uppercase;letter-spacing:1px;color:var(--texto);background:rgba(22,28,26,.86)}
+#app.lay-estrada .dock .ico{width:auto;height:auto;background:none}
+#app.lay-estrada .dock .ico i{width:19px;height:19px;color:var(--agua)}
+#app.lay-estrada .b-num b{color:var(--agua)}
+
+/* =====================================================================
+   10. PAPEL — editorial em papel claro, serifa, filetes finos
+   ===================================================================== */
+#app.lay-papel{--bg:240,235,225;--s1:240,235,225;--r1:233,227,215;--ac:158,52,32;--tinta:#fff;
+  --texto:#1D1B17;--medio:#5B564D;--suave:#8E877B;--linha:rgba(29,27,23,.16);--fn:"DM Serif Display",Georgia,serif;--disp:"DM Serif Display",Georgia,serif;
+  --raio:0;--btn:transparent;--gw:520px;background:rgb(240,235,225)}
+#app.lay-papel .rail{border-right:1px solid var(--linha)}
+#app.lay-papel .nav span{font-family:Inter;font-weight:500}
+#app.lay-papel #home.ativa{grid-template-columns:1fr 1fr 270px;grid-template-rows:auto auto 1fr auto 56px;gap:0 22px;
+  grid-template-areas:"mk mk pl" "sd sd pl" "pa pa pl" "ve ch cp" "dk dk dk"}
+#app.lay-papel #home .rapidos{display:none}
+#app.lay-papel #home .h-marca{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;border-bottom:3px double var(--texto);padding-bottom:4px}
+#app.lay-papel .h-marca b{font:400 44px/1 var(--fn);letter-spacing:1px}
+#app.lay-papel .h-marca span{font:italic 400 16px var(--fn);color:var(--medio)}
+#app.lay-papel #home h1{font:italic 400 30px var(--fn);margin-top:10px}
+#app.lay-papel #home .palco{border-bottom:1px solid var(--linha)}
+#app.lay-papel #home .velo{padding-top:8px}
+#app.lay-papel .velo b{font:400 64px/1 var(--fn);letter-spacing:0}
+#app.lay-papel .velo span{font:italic 400 16px var(--fn)}
+#app.lay-papel #home .chips{align-self:center;justify-self:end;gap:18px}
+#app.lay-papel .chip{background:none;border:none;padding:0;height:auto}
+#app.lay-papel .chip i{display:none}
+#app.lay-papel .chip b{font:400 24px var(--fn)}
+#app.lay-papel .cartao{background:transparent;border:none;border-radius:0}
+#app.lay-papel #home .player{border-left:1px solid var(--linha);padding:4px 0 10px 20px}
+#app.lay-papel .player-cab::before{content:"Tocando agora";position:absolute;top:-2px;font:600 11px Inter;letter-spacing:2px;text-transform:uppercase;color:var(--agua)}
+#app.lay-papel .player-cab{position:relative;padding-top:22px;align-items:flex-start}
+#app.lay-papel .agora b{font:400 26px/1.1 var(--fn);white-space:normal}
+#app.lay-papel .player .ondas{display:none}
+#app.lay-papel .fontes{grid-template-columns:1fr;gap:0}
+#app.lay-papel .fontes button{border:none;border-bottom:1px solid var(--linha);border-radius:0;text-align:left;font:italic 400 19px var(--fn);color:var(--texto);height:42px}
+#app.lay-papel .controles button{border-color:var(--texto);background:transparent}
+#app.lay-papel .carplay{border-left:1px solid var(--linha);padding:8px 0 8px 20px;min-height:0}
+#app.lay-papel .cp-ico{border-radius:50%}
+#app.lay-papel .cp-txt b{font:400 26px var(--fn)}
+#app.lay-papel .cp-seta{color:var(--texto)}
+#app.lay-papel .dock{grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--texto)}
+#app.lay-papel .dock button{border:none;border-right:1px solid var(--linha);border-radius:0;flex-direction:row;gap:8px;font:italic 400 19px var(--fn);color:var(--texto)}
+#app.lay-papel .dock button:last-child{border-right:none}
+#app.lay-papel .dock .ico{display:none}
+#app.lay-papel .hora{font:400 24px var(--fn)}
