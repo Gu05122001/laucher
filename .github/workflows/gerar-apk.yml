@@ -3,6 +3,7 @@ name: Gerar APK
 # A cada envio para o GitHub: compila e publica uma versão com o APK.
 # Link fixo para baixar sempre a mais nova (troque USUARIO/REPOSITORIO):
 # https://github.com/USUARIO/REPOSITORIO/releases/latest/download/MultimidiaLauncher.apk
+# https://github.com/USUARIO/REPOSITORIO/releases/latest/download/CentralIA.apk
 
 on:
   push:
@@ -30,8 +31,10 @@ jobs:
       - name: Compilar
         run: gradle assembleRelease --no-daemon
 
-      - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk MultimidiaLauncher.apk
+      - name: Renomear APKs
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MultimidiaLauncher.apk
+          cp central-ia/build/outputs/apk/release/central-ia-release.apk CentralIA.apk
 
       - name: Publicar versão
         uses: softprops/action-gh-release@v2
@@ -39,4 +42,8 @@ jobs:
           tag_name: v${{ github.run_number }}
           name: Versão ${{ github.run_number }}
           make_latest: true
-          files: MultimidiaLauncher.apk
+          files: |
+            MultimidiaLauncher.apk
+            CentralIA.apk
+            central-ia/src/main/assets/scripts/otimizar-s21fe.sh
+            central-ia/src/main/assets/scripts/desfazer-s21fe.sh

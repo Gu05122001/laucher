@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MultimidiaLauncher"
 include(":app")
+include(":central-ia")

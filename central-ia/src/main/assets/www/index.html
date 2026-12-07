@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Central de IA</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- INÍCIO ---------------------------------------------------------------->
+  <section id="inicio" class="tela ativa">
+    <header class="cabeca">
+      <div>
+        <div class="hora" id="hora">--:--</div>
+        <div class="data" id="data"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </header>
+
+    <div class="cartao comando">
+      <div class="comando-topo">
+        <span class="rotulo">Comando</span>
+        <span class="destino" id="destinoNome"></span>
+      </div>
+      <textarea id="prompt" rows="3" placeholder="Pergunte ou peça algo a uma IA…" spellcheck="false"></textarea>
+      <div class="alvos" id="alvos" role="radiogroup" aria-label="Enviar para"></div>
+      <div class="acoes">
+        <button class="bt" id="btColar"><i data-icon="clip"></i>Colar</button>
+        <button class="bt" id="btPrompts"><i data-icon="list"></i>Prompts</button>
+        <button class="bt" id="btLimpar" aria-label="Limpar"><i data-icon="x"></i></button>
+        <button class="bt primario" id="btEnviar"><i data-icon="send"></i>Enviar</button>
+      </div>
+    </div>
+
+    <h2>IAs</h2>
+    <div class="grade" id="gradeIas"></div>
+
+    <h2>Programar</h2>
+    <div class="grade" id="gradeDev"></div>
+
+    <h2 id="tituloFixados" hidden>Fixados</h2>
+    <div class="grade" id="gradeFixados"></div>
+    <p class="dica">Toque e segure um ícone para mais opções.</p>
+  </section>
+
+  <!-- PROMPTS --------------------------------------------------------------->
+  <section id="prompts" class="tela">
+    <header class="titulo-tela">
+      <h1>Prompts</h1>
+      <button class="bt primario" id="btNovoPrompt"><i data-icon="plus"></i>Novo</button>
+    </header>
+    <p class="sub">Toque para usar. <b>{colar}</b> no texto é trocado pelo que estiver copiado.</p>
+    <div id="listaPrompts" class="lista"></div>
+  </section>
+
+  <!-- SISTEMA --------------------------------------------------------------->
+  <section id="sistema" class="tela">
+    <header class="titulo-tela"><h1>Sistema</h1><span class="sub" id="modelo"></span></header>
+
+    <div class="medidores" id="medidores"></div>
+
+    <div class="cartao">
+      <button class="linha" id="btLiberar"><i data-icon="bolt"></i><span><b>Liberar memória</b><small id="liberarInfo">Fecha apps em segundo plano (o Termux é poupado)</small></span></button>
+      <label class="linha"><i data-icon="moon"></i><span><b>Modo Foco</b><small>Silencia notificações (Não perturbe)</small></span><input type="checkbox" id="swFoco"></label>
+      <label class="linha"><i data-icon="gauge"></i><span><b>120 Hz na central</b><small id="hzInfo">Usa a taxa máxima da tela aqui</small></span><input type="checkbox" id="swHz"></label>
+      <label class="linha"><i data-icon="sun"></i><span><b>Tela sempre ligada</b><small>Enquanto a central estiver aberta</small></span><input type="checkbox" id="swTela"></label>
+    </div>
+
+    <h2>Deixar o S21 FE liso</h2>
+    <div class="cartao passos">
+      <ol>
+        <li><b>Tela 120 Hz:</b> Tela › Suavidade de movimento › <i>Adaptável</i>. <a data-ajuste="tela">Abrir</a></li>
+        <li><b>Opções do desenvolvedor:</b> Sobre › Informações do software › toque 7× em <i>Número de compilação</i>. <a data-ajuste="sobre">Abrir</a></li>
+        <li><b>Termux:</b> instale pelo F-Droid (a versão da Play Store está parada). <a data-url="https://f-droid.org/packages/com.termux/">F-Droid</a></li>
+        <li><b>Turbo via ADB:</b> em <a data-ajuste="dev">Opções do desenvolvedor</a> ligue <i>Depuração sem fio</i>, copie o script abaixo e cole no Termux. Ele mostra como parear na primeira vez.</li>
+      </ol>
+      <div class="acoes">
+        <button class="bt primario" data-script="otimizar-s21fe.sh"><i data-icon="bolt"></i>Copiar script turbo</button>
+        <button class="bt" data-script="desfazer-s21fe.sh"><i data-icon="undo"></i>Desfazer</button>
+        <button class="bt" data-app="com.termux"><i data-icon="term"></i>Termux</button>
+      </div>
+      <small class="sub">O script: animações 0.5×, impede o Android de matar processos do Termux (node, python, servidores), desativa Bixby, AR, Game Launcher e apps pré-instalados (sem apagar) e define a Central como tela inicial.</small>
+    </div>
+
+    <h2>Atalhos do Android</h2>
+    <div class="cartao">
+      <button class="linha" data-ajuste="inicio"><i data-icon="home"></i><span><b>Definir como tela inicial</b><small>Escolha "Central de IA"</small></span></button>
+      <button class="linha" data-ajuste="dev"><i data-icon="code"></i><span><b>Opções do desenvolvedor</b><small>Depuração sem fio, animações</small></span></button>
+      <button class="linha" data-ajuste="otimizacao"><i data-icon="battery"></i><span><b>Sem otimização de bateria</b><small>Coloque Termux e Central como "Não otimizar"</small></span></button>
+      <button class="linha" data-ajuste="tela"><i data-icon="gauge"></i><span><b>Tela</b><small>120 Hz, modo escuro, fonte</small></span></button>
+      <button class="linha" data-ajuste="armazenamento"><i data-icon="disk"></i><span><b>Armazenamento</b></span></button>
+      <button class="linha" data-ajuste="geral"><i data-icon="gear"></i><span><b>Todas as configurações</b></span></button>
+    </div>
+
+    <h2>Personalizar</h2>
+    <div class="cartao">
+      <div class="linha estatica"><i data-icon="drop"></i><span><b>Cor</b></span><div class="cores" id="cores"></div></div>
+      <label class="linha"><i data-icon="globe"></i><span><b>Abrir IAs pela web</b><small>Usa o site mesmo com o app instalado</small></span><input type="checkbox" id="swWeb"></label>
+      <button class="linha" id="btOcultos"><i data-icon="eye"></i><span><b>Itens ocultos</b><small id="ocultosInfo">Nenhum</small></span></button>
+    </div>
+    <p class="dica">Central de IA · feito para o Galaxy S21 FE</p>
+  </section>
+
+  <!-- APPS ------------------------------------------------------------------>
+  <section id="apps" class="tela">
+    <header class="titulo-tela">
+      <input id="busca" type="search" placeholder="Buscar apps" autocomplete="off" spellcheck="false">
+    </header>
+    <div class="grade grade-apps" id="gradeApps"><p class="sub">Carregando…</p></div>
+  </section>
+
+  <!-- NAVEGAÇÃO ------------------------------------------------------------->
+  <nav class="barra" aria-label="Navegação">
+    <button class="nav ativo" data-tela="inicio"><i data-icon="home"></i><span>Início</span></button>
+    <button class="nav" data-tela="prompts"><i data-icon="list"></i><span>Prompts</span></button>
+    <button class="nav" data-tela="sistema"><i data-icon="gauge"></i><span>Sistema</span></button>
+    <button class="nav" data-tela="apps"><i data-icon="grid"></i><span>Apps</span></button>
+  </nav>
+</div>
+
+<!-- Folha de ações (toque e segure) -->
+<div class="veu" id="veu" hidden></div>
+<div class="folha" id="folha" hidden>
+  <div class="folha-cab" id="folhaCab"></div>
+  <div id="folhaCorpo"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
