@@ -10,11 +10,7 @@
 <div id="app">
   <nav class="rail" aria-label="Menu principal">
     <div class="logo" id="logo"><b id="logo1">LUNA</b><span id="logo2">@silver_mk5.br</span></div>
-    <button class="nav ativo" data-tela="home"><i data-icon="home"></i><span>Início</span></button>
-    <button class="nav" data-tela="apps"><i data-icon="apps"></i><span>Apps</span></button>
-    <button class="nav" data-atalho="carplay"><i data-icon="phone"></i><span>CarPlay</span></button>
-    <button class="nav" data-tela="midia"><i data-icon="music"></i><span>Mídia</span></button>
-    <button class="nav" data-atalho="camera"><i data-icon="camera"></i><span>Câmera</span></button>
+    <div class="nav-slots" id="navSlots"></div>
     <div class="espaco"></div>
     <div class="volume">
       <button class="vol" data-vol="mais" aria-label="Aumentar volume"><i data-icon="plus"></i></button>
@@ -117,44 +113,32 @@
 
     <!-- MÍDIA -->
     <section id="midia" class="tela">
-      <div class="midia-grid">
-        <div class="cartao agora-card">
-          <div class="ag-topo">
-            <div class="ag-capa"><i data-icon="music"></i><img id="agCapa" alt=""></div>
-            <div class="ag-info">
-              <span class="ag-fonte" id="agFonte">Mídia</span>
-              <b id="agTitulo">Nada tocando</b>
-              <span id="agArtista"></span>
-            </div>
-          </div>
-          <div>
-            <div class="ag-barra" id="agBarra" role="slider" aria-label="Posição da música"><i id="agProg"></i></div>
-            <div class="ag-tempos"><span id="agPos">0:00</span><span id="agDur">0:00</span></div>
-          </div>
-          <div class="ag-ctrl">
-            <button data-tocador="aleatorio" id="btAleatorio" aria-label="Aleatório"><i data-icon="shuffle"></i></button>
-            <button data-midia="anterior" aria-label="Anterior"><i data-icon="prev"></i></button>
-            <button data-midia="play" class="play grande" aria-label="Tocar ou pausar"><i data-icon="play"></i></button>
-            <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
-            <button data-tocador="repetir" id="btRepetir" aria-label="Repetir"><i data-icon="repeat"></i><small id="rep1">1</small></button>
-          </div>
-          <div class="fontes-linha">
-            <button data-atalho="btmusic"><i data-icon="bt"></i>Bluetooth</button>
-            <button data-atalho="spotify"><i data-icon="music"></i>Spotify</button>
-            <button data-atalho="radio"><i data-icon="radio"></i>Rádio</button>
-            <button data-atalho="eq"><i data-icon="eq"></i>Equalizador</button>
-          </div>
+      <div class="cab"><h1>Mídia</h1></div>
+      <div class="cartao agora-linha">
+        <div class="ag-capa"><i data-icon="music"></i><img id="agCapa" alt=""></div>
+        <div class="ag-info">
+          <span class="ag-fonte" id="agFonte">Mídia</span>
+          <b id="agTitulo">Nada tocando</b>
+          <span id="agArtista"></span>
         </div>
-        <div class="cartao biblio">
-          <div class="bib-cab"><h2>Minhas músicas</h2><span id="bibQtd"></span></div>
-          <div class="bib-acoes">
-            <label class="bib-busca"><i data-icon="search"></i><input id="bibBusca" placeholder="Buscar" autocomplete="off" spellcheck="false"></label>
-            <button data-bib="tudo" aria-label="Tocar tudo"><i data-icon="play"></i></button>
-            <button data-bib="aleatorio" aria-label="Tocar aleatório"><i data-icon="shuffle"></i></button>
-          </div>
-          <div class="bib-lista" id="bibLista"></div>
-          <div class="bib-vazio" id="bibVazio"></div>
-        </div>
+        <button class="acao ag-perm" data-acao="permMidia" id="agPerm"><i data-icon="bell"></i>Mostrar música aqui</button>
+      </div>
+      <div class="fontes-grandes">
+        <button data-atalho="spotify" class="fg verde"><i data-icon="music"></i><span>Spotify</span></button>
+        <button data-atalho="radio" class="fg agua"><i data-icon="radio"></i><span>Rádio FM</span></button>
+        <button data-atalho="btmusic" class="fg azul"><i data-icon="bt"></i><span>Bluetooth</span></button>
+        <button data-atalho="usb" class="fg roxo"><i data-icon="usb"></i><span>USB</span></button>
+      </div>
+      <div class="cartao transporte">
+        <button data-midia="anterior" aria-label="Anterior"><i data-icon="prev"></i></button>
+        <button data-midia="play" class="play grande" aria-label="Tocar ou pausar"><i data-icon="play"></i></button>
+        <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
+        <div class="sep"></div>
+        <button data-vol="menos" aria-label="Diminuir volume"><i data-icon="minus"></i></button>
+        <i data-icon="speaker" class="vol-ico"></i>
+        <button data-vol="mais" aria-label="Aumentar volume"><i data-icon="plus"></i></button>
+        <div class="sep"></div>
+        <button data-atalho="eq" class="texto"><i data-icon="eq"></i>Equalizador</button>
       </div>
     </section>
 
@@ -212,12 +196,8 @@
             <button class="estado" id="permGps" data-acao="permGps">Permitir</button>
           </div>
           <div class="linha">
-            <span><i data-icon="music"></i>Música tocando (título e capa)</span>
+            <span><i data-icon="music"></i>Música tocando e controles (Acesso a notificações)</span>
             <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
-          </div>
-          <div class="linha">
-            <span><i data-icon="usb"></i>Músicas do pendrive e memória</span>
-            <button class="estado" id="permMusicas" data-acao="permMusicas">Permitir</button>
           </div>
           <p class="diag" id="diagMidia"></p>
         </div>
@@ -271,14 +251,24 @@
           <h2>Abertura</h2>
           <div class="linha"><span>Trilha</span>
             <div class="segmentos" id="segSom">
-              <button data-som="">Nenhuma</button><button data-som="velocidade">Velocidade</button><button data-som="esportivo">Esportivo</button><button data-som="suave">Suave</button><button data-som="digital">Digital</button>
+              <button data-som="">Nenhuma</button><button data-som="velocidade">Velocidade</button><button data-som="esportivo">Esportivo</button><button data-som="suave">Suave</button><button data-som="digital">Digital</button><button data-som="minha">Minha música</button>
             </div>
+          </div>
+          <div class="linha linha-minha"><span>Minha música</span>
+            <div class="minha-dir"><em id="nomeTrilha">Nenhuma escolhida</em><button class="acao mini" data-acao="escolherTrilha"><i data-icon="folder"></i>Escolher arquivo</button></div>
+          </div>
+          <div class="linha linha-minha"><span>Começar em</span>
+            <div class="minha-dir"><button class="acao mini" data-ini="-1" aria-label="Menos 1 segundo"><i data-icon="minus"></i></button><b id="iniTrilha">0 s</b><button class="acao mini" data-ini="1" aria-label="Mais 1 segundo"><i data-icon="plus"></i></button></div>
           </div>
           <div class="linha"><span>Voz de boas-vindas</span><button class="chave" id="chVoz" role="switch" aria-checked="true"><span></span></button></div>
           <div class="linha"><span>Carro girando</span><button class="chave" id="chAnim" role="switch" aria-checked="true"><span></span></button></div>
           <label class="campo"><span>Nome</span><input id="inNome" maxlength="24" autocomplete="off" spellcheck="false"></label>
           <label class="campo"><span>Frase</span><input id="inFrase" maxlength="48" autocomplete="off"></label>
           <button class="acao" data-acao="testarAbertura"><i data-icon="play"></i>Ver abertura</button>
+        </div>
+        <div class="cartao bloco bloco-barra">
+          <h2>Barra lateral</h2>
+          <div class="slots" id="slotsBarra"></div>
         </div>
         <div class="cartao bloco">
           <h2>Texto do menu</h2>
@@ -288,6 +278,14 @@
       </div>
     </section>
   </main>
+
+  <!-- ESCOLHER FUNÇÃO DA BARRA -->
+  <section id="seletor" class="seletor" aria-hidden="true">
+    <div class="sel-caixa cartao">
+      <div class="sel-cab"><h2 id="selTitulo">Botão 1 da barra</h2><button class="sel-fechar" data-acao="fecharSeletor" aria-label="Fechar"><i data-icon="x"></i></button></div>
+      <div class="sel-corpo" id="selCorpo"></div>
+    </div>
+  </section>
 
   <!-- TELA DE ESPERA -->
   <section id="espera" class="espera" aria-label="Tela de espera">

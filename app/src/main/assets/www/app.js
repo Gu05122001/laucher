@@ -21,13 +21,8 @@
       salvar: function (k, v) { mem[k] = v; try { localStorage.setItem('p_' + k, v); } catch (e) {} },
       ler: function (k) { if (k in mem) return mem[k]; try { return localStorage.getItem('p_' + k) || ''; } catch (e) { return ''; } },
       manterTela: function () {},
-      temPermissaoMusicas: function () { return true; }, pedirPermissaoMusicas: function () {},
-      bibliotecaMusicas: function () {
-        var a = ['Faixa de exemplo', 'Outra faixa', 'Música três', 'Quarta música', 'Quinta faixa', 'Sexta', 'Sétima faixa', 'Oitava'];
-        return JSON.stringify(a.map(function (t, i) { return { id: i + 1, t: t, a: 'Artista ' + (i % 3 + 1), al: 'Álbum', d: 180000 + i * 13000 }; }));
-      },
-      tocarMusica: function (i) { setTimeout(function () { aoMidia({ titulo: bib[i].t, artista: bib[i].a, app: 'Minhas músicas', tocando: true, pos: 0, dur: bib[i].d, proprio: true, id: bib[i].id }); }, 50); },
-      tocadorAcao: function () {},
+      iconeApp: function () { return ''; },
+      escolherTrilha: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
       falar: function () {}, pararFala: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
@@ -40,7 +35,7 @@
   var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
-    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto' };
+    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
   function salvar(k, v) { Adak.salvar(k, String(v)); }
 
@@ -77,6 +72,9 @@
     shuffle: '<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
     repeat: '<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'
   };
@@ -255,6 +253,10 @@
     if (document.activeElement !== i2) i2.value = pref('logo2');
     if (document.activeElement !== $('inNome')) $('inNome').value = pref('nome');
     if (document.activeElement !== $('inFrase')) $('inFrase').value = pref('frase');
+    document.querySelector('.bloco-abertura').classList.toggle('com-minha', pref('som') === 'minha');
+    var nt = ''; try { nt = Adak.nomeTrilha(); } catch (e) {}
+    $('nomeTrilha').textContent = nt || 'Nenhuma escolhida';
+    $('iniTrilha').textContent = pref('trilhaIni') + ' s';
     previaCarro();
   }
   function previaCarro() {
@@ -288,9 +290,99 @@
     if (id === 'apps') carregarApps();
     if (id === 'ajustes') atualizarAjustes();
     if (id === 'tema') atualizarTemaUI();
-    if (id === 'midia') carregarBiblioteca();
   };
+  // ================================================================ barra lateral (editável)
+  var BARRA_PADRAO = ['t:home', 't:apps', 'a:carplay', 't:midia', 'a:camera'];
+  var FUNCOES = {
+    telas: [['t:home', 'Início', 'home'], ['t:apps', 'Apps', 'apps'], ['t:midia', 'Mídia', 'music'], ['e:espera', 'Espera', 'moon'],
+      ['t:tema', 'Personalizar', 'palette'], ['t:ajustes', 'Ajustes', 'sliders']],
+    atalhos: [['a:carplay', 'CarPlay', 'phone'], ['a:camera', 'Câmera', 'camera'], ['a:radio', 'Rádio', 'radio'], ['a:bluetooth', 'Telefone', 'call'],
+      ['a:btmusic', 'Música BT', 'bt'], ['a:usb', 'USB', 'usb'], ['a:eq', 'Equalizador', 'eq'], ['a:carset', 'Carro', 'car'],
+      ['a:youtube', 'YouTube', 'video'], ['a:maps', 'Maps', 'pin'], ['a:waze', 'Waze', 'map'], ['a:spotify', 'Spotify', 'music'], ['a:settings', 'Config.', 'gear']]
+  };
+  function lerBarra() {
+    var b = null; try { b = JSON.parse(pref('barra')); } catch (e) {}
+    if (!b || !b.length) b = BARRA_PADRAO.slice();
+    while (b.length < 5) b.push(BARRA_PADRAO[b.length]);
+    return b.slice(0, 5);
+  }
+  function infoFuncao(id) {
+    var achou = null;
+    FUNCOES.telas.concat(FUNCOES.atalhos).forEach(function (f) { if (f[0] === id) achou = { nome: f[1], icone: f[2] }; });
+    if (achou) return achou;
+    if (id.indexOf('p:') === 0) { var r = id.slice(2).split('|'); return { nome: r[1] || r[0], pacote: r[0] }; }
+    return { nome: '—', icone: 'apps' };
+  }
+  var iconesApp = {};
+  function iconeDe(pacote) {
+    if (!(pacote in iconesApp)) { try { iconesApp[pacote] = Adak.iconeApp(pacote) || ''; } catch (e) { iconesApp[pacote] = ''; } }
+    return iconesApp[pacote];
+  }
+  function botaoFuncao(id, classe) {
+    var f = infoFuncao(id), b = document.createElement('button');
+    b.className = classe;
+    var t = id.slice(0, 2), v = id.slice(2);
+    if (t === 't:') b.dataset.tela = v;
+    else if (t === 'a:') b.dataset.atalho = v;
+    else if (t === 'e:') b.dataset.acao = v;
+    else if (t === 'p:') b.dataset.pacote = f.pacote;
+    if (f.pacote) {
+      var src = iconeDe(f.pacote);
+      b.innerHTML = src ? '<img class="nav-img" alt="">' : '<i data-icon="apps"></i>';
+      if (src) b.firstChild.src = src;
+    } else b.innerHTML = '<i data-icon="' + f.icone + '"></i>';
+    var s = document.createElement('span'); s.textContent = f.nome; b.appendChild(s);
+    pintarIcones(b);
+    return b;
+  }
+  function montarBarra() {
+    var cx = $('navSlots'), ids = lerBarra();
+    cx.innerHTML = '';
+    ids.forEach(function (id, i) {
+      var b = botaoFuncao(id, 'nav'); b.dataset.slot = i;
+      if (b.dataset.tela === telaAtual) b.classList.add('ativo');
+      cx.appendChild(b);
+    });
+    var ed = $('slotsBarra'); if (!ed) return;
+    ed.innerHTML = '';
+    ids.forEach(function (id, i) {
+      var b = botaoFuncao(id, 'slot');
+      ['tela', 'atalho', 'acao', 'pacote'].forEach(function (k) { delete b.dataset[k]; });
+      b.dataset.slotedit = i;
+      ed.appendChild(b);
+    });
+  }
+  var slotEditando = 0, appsCache = null;
+  function abrirSeletor(i) {
+    slotEditando = i;
+    $('selTitulo').textContent = 'Botão ' + (i + 1) + ' da barra';
+    var corpo = $('selCorpo'), atual = lerBarra()[i];
+    corpo.innerHTML = '';
+    function grupo(titulo, lista) {
+      var h = document.createElement('h3'); h.textContent = titulo; corpo.appendChild(h);
+      var g = document.createElement('div'); g.className = 'sel-grade'; corpo.appendChild(g);
+      lista.forEach(function (id) {
+        var b = botaoFuncao(id, 'sel-op' + (id === atual ? ' sel' : ''));
+        ['tela', 'atalho', 'acao', 'pacote'].forEach(function (k) { delete b.dataset[k]; });
+        b.dataset.escolha = id; g.appendChild(b);
+      });
+    }
+    grupo('Telas', FUNCOES.telas.map(function (f) { return f[0]; }));
+    grupo('Central', FUNCOES.atalhos.map(function (f) { return f[0]; }));
+    if (!appsCache) { try { appsCache = JSON.parse(Adak.listarApps()); } catch (e) { appsCache = []; } }
+    appsCache.forEach(function (a) { if (a.icone && !(a.pacote in iconesApp)) iconesApp[a.pacote] = a.icone; });
+    grupo('Apps instalados', appsCache.map(function (a) { return 'p:' + a.pacote + '|' + a.nome; }));
+    corpo.scrollTop = 0;
+    $('seletor').classList.add('ativa');
+  }
+  function fecharSeletor() { $('seletor').classList.remove('ativa'); }
+  function escolherFuncao(id) {
+    var b = lerBarra(); b[slotEditando] = id;
+    salvar('barra', JSON.stringify(b));
+    montarBarra(); fecharSeletor();
+  }
   window.voltar = function (home) {
+    if ($('seletor').classList.contains('ativa')) { fecharSeletor(); return; }
     if (esperaAtiva) { sairEspera(); if (!home) return; }
     irPara('home');
   };
@@ -439,7 +531,7 @@
     barra.style.animationDelay = (-(b * 53 % 17) / 20).toFixed(2) + 's';
     ondas.appendChild(barra);
   }
-  var midia = { tocando: false, pos: 0, dur: 0, t: Date.now(), id: null, proprio: false };
+  var midia = { tocando: false, pos: 0, dur: 0, t: Date.now(), id: null, };
   function tempo(ms) { ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function iconePlay(t) {
     document.querySelectorAll('[data-midia="play"] i').forEach(function (i) {
@@ -452,7 +544,7 @@
     ponto.classList.toggle('ativo', !!t);
   }
   window.aoMidia = function (m) {
-    midia = { tocando: !!m.tocando, pos: m.pos || 0, dur: m.dur || 0, t: Date.now(), id: m.id || null, proprio: !!m.proprio };
+    midia = { tocando: !!m.tocando, pos: m.pos || 0, dur: m.dur || 0, t: Date.now() };
     var titulo = m.titulo || '', artista = m.artista || '';
     $('mTitulo').textContent = titulo || 'Mídia';
     $('mArtista').textContent = artista;
@@ -469,13 +561,9 @@
     $('agArtista').textContent = artista;
     $('agFonte').textContent = m.app || 'Mídia';
     if (tem) $('agCapa').src = m.capa; else $('agCapa').removeAttribute('src');
-    $('agDur').textContent = tempo(midia.dur);
-    $('btAleatorio').classList.toggle('on', !!m.aleatorio);
-    $('btRepetir').classList.toggle('on', (m.repetir || 0) > 0);
-    $('btRepetir').classList.toggle('um', m.repetir === 2);
-    $('midia').classList.toggle('sem-proprio', !m.proprio);
+    $('midia').classList.toggle('sem-acesso', m.acesso === false);
+    if (m.acesso === false && !titulo) $('agArtista').textContent = 'Permita o acesso para ver a faixa e controlar os apps de fábrica';
     iconePlay(m.tocando);
-    marcarFaixaAtual();
   };
   setInterval(function () {
     var t = false;
@@ -483,74 +571,8 @@
     marcarTocando(t);
     var pos = midia.pos + (midia.tocando ? Date.now() - midia.t : 0);
     var pct = midia.dur > 0 ? Math.min(100, pos / midia.dur * 100) + '%' : '0%';
-    $('eProg').style.width = pct; $('agProg').style.width = pct;
-    $('agPos').textContent = tempo(midia.dur > 0 ? Math.min(pos, midia.dur) : 0);
+    $('eProg').style.width = pct;
   }, 1000);
-  $('agBarra').addEventListener('click', function (e) {
-    if (!midia.dur) return;
-    var r = this.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    Adak.tocadorAcao('buscar', Math.round(f * midia.dur));
-    midia.pos = f * midia.dur; midia.t = Date.now();
-  });
-
-  // ================================================================ minhas músicas (player próprio)
-  var bib = [], bibEm = 0, bibFiltro = '', bibMostrando = 0;
-  function carregarBiblioteca(forcar) {
-    if (!forcar && Date.now() - bibEm < 60000 && bib.length) return;
-    bibEm = Date.now();
-    var vazio = $('bibVazio');
-    if (!Adak.temPermissaoMusicas()) {
-      bib = []; $('bibLista').innerHTML = ''; $('bibQtd').textContent = '';
-      vazio.innerHTML = '<i data-icon="music"></i><span>Para tocar as músicas do pendrive e da memória, libere o acesso.</span><button class="estado" data-acao="permMusicas">Permitir</button>';
-      pintarIcones(vazio); vazio.classList.add('on');
-      return;
-    }
-    try { bib = JSON.parse(Adak.bibliotecaMusicas()) || []; } catch (e) { bib = []; }
-    $('bibQtd').textContent = bib.length ? bib.length + ' músicas' : '';
-    if (!bib.length) {
-      vazio.innerHTML = '<i data-icon="usb"></i><span>Nenhuma música encontrada. Ligue um pendrive com músicas.</span>';
-      pintarIcones(vazio); vazio.classList.add('on');
-    } else vazio.classList.remove('on');
-    renderizarLista(true);
-  }
-  window.aoBiblioteca = function () { carregarBiblioteca(true); };
-  function filtrada() {
-    if (!bibFiltro) return bib.map(function (f, i) { return i; });
-    var q = bibFiltro.toLowerCase(), r = [];
-    bib.forEach(function (f, i) { if ((f.t + ' ' + f.a + ' ' + f.al).toLowerCase().indexOf(q) >= 0) r.push(i); });
-    return r;
-  }
-  var bibIdx = [];
-  function renderizarLista(reset) {
-    var el = $('bibLista');
-    if (reset) { el.innerHTML = ''; bibIdx = filtrada(); bibMostrando = 0; el.scrollTop = 0; }
-    var ate = Math.min(bibIdx.length, bibMostrando + 120), frag = document.createDocumentFragment();
-    for (var k = bibMostrando; k < ate; k++) {
-      var i = bibIdx[k], f = bib[i], b = document.createElement('button');
-      b.className = 'faixa'; b.dataset.musica = i; b.dataset.id = f.id;
-      var n = document.createElement('span'); n.className = 'n'; n.textContent = k + 1;
-      var tx = document.createElement('span'); tx.className = 'tx';
-      var t = document.createElement('b'); t.textContent = f.t;
-      var a = document.createElement('span'); a.textContent = f.a || f.al || '';
-      tx.appendChild(t); tx.appendChild(a);
-      var d = document.createElement('span'); d.className = 'du'; d.textContent = tempo(f.d);
-      b.appendChild(n); b.appendChild(tx); b.appendChild(d);
-      frag.appendChild(b);
-    }
-    el.appendChild(frag);
-    bibMostrando = ate;
-    marcarFaixaAtual();
-  }
-  $('bibLista').addEventListener('scroll', function () {
-    if (this.scrollTop + this.clientHeight > this.scrollHeight - 400 && bibMostrando < bibIdx.length) renderizarLista(false);
-  });
-  $('bibBusca').addEventListener('input', function () { bibFiltro = this.value.trim(); renderizarLista(true); });
-  function marcarFaixaAtual() {
-    document.querySelectorAll('.faixa').forEach(function (b) {
-      b.classList.toggle('atual', midia.proprio && String(midia.id) === b.dataset.id);
-    });
-  }
-
   // ================================================================ papel de parede
   var PAPEIS = { estudio: 1, garagem: 1, frente: 1, rua: 1 };
   var papelGaleria = '';
@@ -627,6 +649,8 @@
       var dg = JSON.parse(Adak.diagnosticoMidia());
       var txt = 'Apps tocando: ' + (dg.sessoes.length ? dg.sessoes.map(function (x) { return x.app + (x.estado === 3 ? ' ▶' : ''); }).join(', ') : 'nenhum visível');
       txt += ' · Fonte: ' + (dg.appFonte || dg.fonte || '—');
+      if (dg.notificacao) txt += ' · Notificação: ' + dg.notificacao.app + ' "' + dg.notificacao.titulo + '" [' + dg.notificacao.botoes.join(', ') + ']';
+      else if (dg.acesso) txt += ' · Nenhuma notificação de música';
       $('diagMidia').textContent = txt;
     } catch (e) {}
     aplicarPapel();
@@ -643,16 +667,13 @@
     carregadoEm = Date.now();
     var lista = [];
     try { lista = JSON.parse(Adak.listarApps()); } catch (e) {}
+    appsCache = lista;
     var g = $('grade');
     g.innerHTML = '';
     var pers = document.createElement('button');
     pers.dataset.tela = 'tema'; pers.className = 'app-tema';
     pers.innerHTML = '<span class="ico-tema"><i data-icon="palette"></i></span><span>Personalizar</span>';
     g.appendChild(pers); pintarIcones(pers);
-    var mus = document.createElement('button');
-    mus.dataset.tela = 'midia'; mus.className = 'app-tema app-musicas';
-    mus.innerHTML = '<span class="ico-tema"><i data-icon="music"></i></span><span>Músicas</span>';
-    g.appendChild(mus); pintarIcones(mus);
     lista.forEach(function (a) {
       var bt = document.createElement('button');
       bt.dataset.pacote = a.pacote;
@@ -672,8 +693,10 @@
   var timer = null, segurou = false;
   document.addEventListener('pointerdown', function (e) {
     ociosoDesde = Date.now();
-    var b = e.target.closest('[data-atalho]');
     segurou = false;
+    var sl = e.target.closest('.nav[data-slot]');
+    if (sl) { timer = setTimeout(function () { segurou = true; abrirSeletor(+sl.dataset.slot); }, 700); return; }
+    var b = e.target.closest('[data-atalho]');
     if (!b || b.dataset.atalho === 'settings') return;
     timer = setTimeout(function () { segurou = true; Adak.trocarApp(b.dataset.atalho); }, 700);
   });
@@ -685,6 +708,9 @@
     var b = e.target.closest('button');
     if (!b) return;
     var d = b.dataset;
+    if (d.escolha) { escolherFuncao(d.escolha); return; }
+    if (d.slotedit !== undefined) { abrirSeletor(+d.slotedit); return; }
+    if (d.acao === 'fecharSeletor') { fecharSeletor(); return; }
     if (d.tela) irPara(d.tela);
     else if (d.atalho) Adak.abrir(d.atalho);
     else if (d.pacote) Adak.abrirApp(d.pacote);
@@ -699,32 +725,32 @@
     else if (d.acao === 'espera') entrarEspera();
     else if (d.acao === 'permGps') Adak.pedirLocalizacao();
     else if (d.acao === 'permMidia') Adak.pedirAcessoMidia();
-    else if (d.musica !== undefined) { Adak.tocarMusica(parseInt(d.musica, 10), false); }
-    else if (d.bib) {
-      if (!bibIdx.length) return;
-      var ini = d.bib === 'aleatorio' ? bibIdx[Math.floor(Math.random() * bibIdx.length)] : bibIdx[0];
-      Adak.tocarMusica(ini, d.bib === 'aleatorio');
-    }
-    else if (d.tocador) { Adak.tocadorAcao(d.tocador, 0); }
     else if (d.acao === 'permMusicas') { Adak.pedirPermissaoMusicas(); }
     else if (d.acento) { salvar('acento', d.acento); aplicarTema(); }
     else if (d.carro !== undefined && b.classList.contains('amostra')) { salvar('carro', d.carro); aplicarTema(); }
     else if (d.fundo) { salvar('fundo', d.fundo); aplicarTema(); }
     else if (d.estilo) { salvar('estilo', d.estilo); aplicarTema(); }
     else if (d.modelo) { salvar('modelo', d.modelo); aplicarTema(); }
-    else if (d.som !== undefined && b.parentNode.id === 'segSom') { salvar('som', d.som); atualizarTemaUI(); tocarSom(d.som); }
+    else if (d.som !== undefined && b.parentNode.id === 'segSom') {
+      salvar('som', d.som); atualizarTemaUI();
+      var tem = ''; try { tem = Adak.trilhaPersonalizada(); } catch (e) {}
+      if (d.som === 'minha' && !tem) Adak.escolherTrilha(); else tocarSom(d.som);
+    }
+    else if (d.acao === 'escolherTrilha') { Adak.escolherTrilha(); }
+    else if (d.ini) { salvar('trilhaIni', Math.max(0, Math.min(600, (parseFloat(pref('trilhaIni')) || 0) + parseFloat(d.ini)))); atualizarTemaUI(); tocarSom('minha'); }
     else if (d.acao === 'testarAbertura') { abertura(true); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
-      aplicarTema();
+      aplicarTema(); montarBarra();
     }
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   montarTemaUI();
   aplicarTema();
+  montarBarra();
 
   // ================================================================ abertura (≈9 s: luz, carro girando 360°, boas-vindas)
   var somAtual = null, abTimers = [];
@@ -732,9 +758,20 @@
     try { if (somAtual) somAtual.pause(); } catch (e) {}
     somAtual = null;
     if (!nome) return null;
-    try { somAtual = new Audio('sons/' + nome + '.ogg'); somAtual.volume = 0.9; var p = somAtual.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    var src = 'sons/' + nome + '.ogg', ini = 0;
+    if (nome === 'minha') {
+      try { src = Adak.trilhaPersonalizada(); } catch (e) { src = ''; }
+      if (!src) return null;
+      ini = parseFloat(pref('trilhaIni')) || 0;
+    }
+    try {
+      var a = somAtual = new Audio(src); a.volume = 0.9;
+      if (ini > 0) { a.preload = 'auto'; try { a.currentTime = ini; } catch (e) {} a.addEventListener('loadedmetadata', function () { if (a.currentTime < ini - 0.3) a.currentTime = ini; }, { once: true }); }
+      var p = a.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
     return somAtual;
   }
+  window.aoTrilhaPersonalizada = function () { salvar('som', 'minha'); atualizarTemaUI(); tocarSom('minha'); };
   function volumeTrilha(v, ms) {
     var a = somAtual; if (!a) return;
     var de = a.volume, t0 = performance.now();
