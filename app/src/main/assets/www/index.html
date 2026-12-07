@@ -27,7 +27,7 @@
         <span class="clima-mini" id="climaMini"></span>
         <span id="data" class="data"></span>
         <button class="topo-btn" data-acao="espera" aria-label="Tela de espera"><i data-icon="moon"></i></button>
-        <button class="topo-btn" data-tela="ajustes" aria-label="Ajustes do launcher"><i data-icon="sliders"></i></button>
+        <button class="topo-btn" data-tela="tema" aria-label="Preferências"><i data-icon="sliders"></i></button>
       </div>
     </header>
 
@@ -161,10 +161,14 @@
       </div>
     </section>
 
-    <!-- AJUSTES DO LAUNCHER -->
-    <section id="ajustes" class="tela">
-      <div class="cab"><h1>Ajustes</h1></div>
-      <div class="ajustes">
+    <!-- PERSONALIZAR -->
+    <section id="tema" class="tela">
+      <div class="cab"><h1>Preferências</h1><button class="restaurar" data-acao="restaurar">Restaurar padrão</button></div>
+      <div class="ajustes tema">
+        <div class="cartao bloco bloco-layout">
+          <h2>Layout</h2>
+          <div class="layouts" id="layouts"></div>
+        </div>
         <div class="cartao bloco papel-bloco">
           <h2>Papel de parede</h2>
           <div class="papeis" id="papeis">
@@ -197,7 +201,6 @@
 
         <div class="cartao bloco">
           <h2>Início</h2>
-          <button class="acao" data-tela="tema"><i data-icon="palette"></i>Personalizar cores e carro</button>
           <div class="linha">
             <span>Velocidade, temperatura e direção</span>
             <button class="chave" id="chDados" role="switch" aria-checked="true"><span></span></button>
@@ -208,29 +211,6 @@
           </div>
         </div>
 
-        <div class="cartao bloco">
-          <h2>Permissões</h2>
-          <div class="linha">
-            <span><i data-icon="compass"></i>Localização (velocidade e clima)</span>
-            <button class="estado" id="permGps" data-acao="permGps">Permitir</button>
-          </div>
-          <div class="linha">
-            <span><i data-icon="music"></i>Música tocando e controles (Acesso a notificações)</span>
-            <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
-          </div>
-          <p class="diag" id="diagMidia"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- PERSONALIZAR -->
-    <section id="tema" class="tela">
-      <div class="cab"><h1>Personalizar</h1><button class="restaurar" data-acao="restaurar">Restaurar padrão</button></div>
-      <div class="ajustes tema">
-        <div class="cartao bloco bloco-layout">
-          <h2>Layout</h2>
-          <div class="layouts" id="layouts"></div>
-        </div>
         <div class="cartao bloco">
           <h2>Cor de destaque</h2>
           <div class="amostras" id="amAcento"></div>
@@ -297,6 +277,18 @@
           <h2>Texto do menu</h2>
           <label class="campo"><span>Linha 1</span><input id="inLogo1" maxlength="18" autocomplete="off" spellcheck="false"></label>
           <label class="campo"><span>Linha 2</span><input id="inLogo2" maxlength="18" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="cartao bloco">
+          <h2>Permissões</h2>
+          <div class="linha">
+            <span><i data-icon="compass"></i>Localização (velocidade e clima)</span>
+            <button class="estado" id="permGps" data-acao="permGps">Permitir</button>
+          </div>
+          <div class="linha">
+            <span><i data-icon="music"></i>Música tocando e controles (Acesso a notificações)</span>
+            <button class="estado" id="permMidia" data-acao="permMidia">Permitir</button>
+          </div>
+          <p class="diag" id="diagMidia"></p>
         </div>
       </div>
     </section>

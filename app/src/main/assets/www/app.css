@@ -278,6 +278,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
 /* ---------- personalizar ---------- */
 .cab .restaurar{margin-left:auto;height:40px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--medio);border:1px solid var(--linha)}
 .tema .bloco-carro{grid-row:span 2}
+.ajustes.tema{grid-auto-flow:row dense}
 .amostras{display:flex;flex-wrap:wrap;gap:10px}
 .amostra{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.12);position:relative;flex-shrink:0}
 .amostra.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(var(--ac),.45)}

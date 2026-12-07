@@ -311,14 +311,13 @@
     document.querySelectorAll('.tela').forEach(function (t) { t.classList.toggle('ativa', t.id === id); });
     document.querySelectorAll('.nav[data-tela]').forEach(function (b) { b.classList.toggle('ativo', b.dataset.tela === id); });
     if (id === 'apps') carregarApps();
-    if (id === 'ajustes') atualizarAjustes();
-    if (id === 'tema') atualizarTemaUI();
+    if (id === 'tema') { atualizarAjustes(); atualizarTemaUI(); }
   };
   // ================================================================ barra lateral (editável)
   var BARRA_PADRAO = ['t:home', 't:apps', 'a:carplay', 't:midia', 'a:camera'];
   var FUNCOES = {
     telas: [['t:home', 'Início', 'home'], ['t:apps', 'Apps', 'apps'], ['t:midia', 'Mídia', 'music'], ['e:espera', 'Espera', 'moon'],
-      ['t:tema', 'Personalizar', 'palette'], ['t:ajustes', 'Ajustes', 'sliders']],
+      ['t:tema', 'Preferências', 'sliders']],
     atalhos: [['a:carplay', 'CarPlay', 'phone'], ['a:camera', 'Câmera', 'camera'], ['a:radio', 'Rádio', 'radio'], ['a:bluetooth', 'Telefone', 'call'],
       ['a:btmusic', 'Música BT', 'bt'], ['a:usb', 'USB', 'usb'], ['a:eq', 'Equalizador', 'eq'], ['a:carset', 'Carro', 'car'],
       ['a:youtube', 'YouTube', 'video'], ['a:maps', 'Maps', 'pin'], ['a:waze', 'Waze', 'map'], ['a:spotify', 'Spotify', 'music'], ['a:settings', 'Config.', 'gear']]
@@ -326,6 +325,7 @@
   function lerBarra() {
     var b = null; try { b = JSON.parse(pref('barra')); } catch (e) {}
     if (!b || !b.length) b = BARRA_PADRAO.slice();
+    b = b.map(function (x) { return x === 't:ajustes' ? 't:tema' : x; });
     while (b.length < 5) b.push(BARRA_PADRAO[b.length]);
     return b.slice(0, 5);
   }
@@ -711,8 +711,6 @@
     var pg = $('permGps'), pm = $('permMidia');
     pg.textContent = gps ? 'Permitido' : 'Permitir'; pg.classList.toggle('ok', gps);
     pm.textContent = mid ? 'Permitido' : 'Permitir'; pm.classList.toggle('ok', mid);
-    var mu = Adak.temPermissaoMusicas(), pmu = $('permMusicas');
-    pmu.textContent = mu ? 'Permitido' : 'Permitir'; pmu.classList.toggle('ok', mu);
     try {
       var dg = JSON.parse(Adak.diagnosticoMidia());
       var txt = 'Apps tocando: ' + (dg.sessoes.length ? dg.sessoes.map(function (x) { return x.app + (x.estado === 3 ? ' ▶' : ''); }).join(', ') : 'nenhum visível');
@@ -725,7 +723,7 @@
   }
   window.aoVoltar = function () {
     relogio(); carregadoEm = 0; ociosoDesde = Date.now();
-    if (telaAtual === 'ajustes') atualizarAjustes();
+    if (telaAtual === 'tema') atualizarAjustes();
   };
 
   // ================================================================ lista de apps
@@ -740,7 +738,7 @@
     g.innerHTML = '';
     var pers = document.createElement('button');
     pers.dataset.tela = 'tema'; pers.className = 'app-tema';
-    pers.innerHTML = '<span class="ico-tema"><i data-icon="palette"></i></span><span>Personalizar</span>';
+    pers.innerHTML = '<span class="ico-tema"><i data-icon="palette"></i></span><span>Preferências</span>';
     g.appendChild(pers); pintarIcones(pers);
     lista.forEach(function (a) {
       var bt = document.createElement('button');

@@ -80,7 +80,9 @@
 #app.lay #home .h-barra{grid-area:hb}
 #app.lay #home .h-dados{grid-area:dd}
 #app.lay #home .h-bussola{grid-area:bs}
-#app.lay #giro{width:var(--gw,460px);top:50%;transform:translate(-50%,-50%);-webkit-box-reflect:none}
+/* o carro sempre cabe inteiro na área dele, em qualquer ângulo do giro */
+#app.lay #giro{left:0;top:0;width:100%;height:100%;transform:none;object-fit:contain;padding:var(--gp,10px);-webkit-box-reflect:none}
+#app.lay #home .palco{overflow:visible}
 
 /* peças reutilizáveis */
 .h-relogio{flex-direction:column;justify-content:center}
@@ -168,7 +170,8 @@
 #app.lay-oficina .h-dados .d-vel b{font-size:84px;font-weight:500;letter-spacing:-3px}
 #app.lay-oficina .h-dados span{color:var(--suave);font-size:12px}
 #app.lay-oficina .h-dados b{font-size:22px;font-weight:500}
-#app.lay-oficina #home .palco{border:1px solid var(--linha)}
+#app.lay-oficina #home .palco{border:1px solid var(--linha);overflow:hidden}
+#app.lay-oficina #giro{padding:30px 14px 14px}
 #app.lay-oficina #home .palco::before{content:"VEÍCULO ── MODO 360";position:absolute;left:14px;top:10px;font-size:12px;letter-spacing:1px;color:var(--suave)}
 #app.lay-oficina #giro{filter:grayscale(1) sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(.8) contrast(1.2)}
 #app.lay-oficina .cartao{border:1px solid var(--linha)}
@@ -334,9 +337,9 @@
 #app.lay-vitrine #home .h-marca{display:flex;grid-area:pa;align-items:center;justify-content:center;z-index:0;margin-top:-30px}
 #app.lay-vitrine .h-marca b{font:800 220px/1 Inter;letter-spacing:-12px;color:rgba(0,0,0,.075);text-transform:uppercase;margin-top:-40px}
 #app.lay-vitrine .h-marca span{display:none;font-size:12px;letter-spacing:3px;color:var(--suave);text-transform:uppercase}
-#app.lay-vitrine #home .palco{z-index:1;overflow:visible}
+#app.lay-vitrine #home .palco{z-index:1;overflow:visible;margin:-10px -20px 0}
 #app.lay-vitrine #home .palco .sombra-chao{display:block;width:62%;bottom:10%;height:60px;opacity:.35}
-#app.lay-vitrine #giro{top:52%}
+#app.lay-vitrine #giro{--gp:0 4%}
 #app.lay-vitrine .player{flex-direction:row;align-items:center;padding:10px 16px;gap:12px}
 #app.lay-vitrine .player :is(.ondas,.fontes){display:none}
 #app.lay-vitrine .player-cab{flex:1;min-width:0}
