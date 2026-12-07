@@ -251,6 +251,93 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 1) iniciarGps()
+        if (code == 3 && res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) js("aoPermissaoAudio", "null")
+    }
+
+    // ---- músicas do aparelho e do pendrive, para a trilha da abertura (a central não tem seletor de arquivos)
+    private fun permissaoAudio() =
+        if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_AUDIO" else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    private val EXT_AUDIO = setOf("mp3", "m4a", "aac", "ogg", "wav", "flac", "opus", "wma")
+
+    private fun listarAudios(): String {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(permissaoAudio()) != PackageManager.PERMISSION_GRANTED) {
+            main.post { requestPermissions(arrayOf(permissaoAudio()), 3) }
+            return "sem-permissao"
+        }
+        val achados = LinkedHashMap<String, File>()
+        // 1) o que o Android já catalogou
+        try {
+            @Suppress("DEPRECATION")
+            contentResolver.query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(android.provider.MediaStore.Audio.Media.DATA), null, null,
+                android.provider.MediaStore.Audio.Media.DATE_ADDED + " DESC")?.use { c ->
+                while (c.moveToNext() && achados.size < 400) {
+                    val f = File(c.getString(0) ?: continue)
+                    if (f.exists()) achados[f.absolutePath] = f
+                }
+            }
+        } catch (e: Exception) {}
+        // 2) procura nas pastas (memória interna, cartão e pendrive)
+        val raizes = mutableListOf(android.os.Environment.getExternalStorageDirectory())
+        try { File("/storage").listFiles()?.filter { it.isDirectory && it.canRead() && it.name != "emulated" && it.name != "self" }?.let { raizes.addAll(it) } } catch (e: Exception) {}
+        fun varrer(d: File, nivel: Int) {
+            if (nivel > 4 || achados.size >= 400) return
+            val itens = try { d.listFiles() } catch (e: Exception) { null } ?: return
+            for (f in itens) {
+                if (f.name.startsWith(".") || f.name == "Android") continue
+                if (f.isDirectory) varrer(f, nivel + 1)
+                else if (f.extension.lowercase() in EXT_AUDIO && f.length() > 50_000) achados[f.absolutePath] = f
+            }
+        }
+        for (r in raizes) varrer(r, 0)
+        val raizTxt = android.os.Environment.getExternalStorageDirectory().absolutePath
+        val arr = JSONArray()
+        achados.values.sortedByDescending { it.lastModified() }.forEach { f ->
+            arr.put(JSONObject().put("nome", f.nameWithoutExtension).put("caminho", f.absolutePath)
+                .put("pasta", (f.parentFile?.absolutePath ?: "").removePrefix(raizTxt).trimStart('/').ifEmpty { "Memória interna" }))
+        }
+        return arr.toString()
+    }
+
+    private var trilhaPlayer: android.media.MediaPlayer? = null
+    private fun tocarTrilha(inicioMs: Int) {
+        pararTrilha()
+        if (!arquivoTrilha.exists()) return
+        try {
+            trilhaPlayer = android.media.MediaPlayer().apply {
+                setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                setDataSource(arquivoTrilha.absolutePath)
+                setVolume(0.9f, 0.9f)
+                setOnCompletionListener { pararTrilha() }
+                prepare()
+                if (inicioMs > 0) seekTo(inicioMs)
+                start()
+            }
+        } catch (e: Exception) { pararTrilha() }
+    }
+    private fun pararTrilha() {
+        try { trilhaPlayer?.release() } catch (e: Exception) {}
+        trilhaPlayer = null
+    }
+
+    private fun usarAudio(caminho: String) {
+        Thread {
+            val f = File(caminho)
+            val ok = try {
+                val tmp = File(filesDir, "trilha.tmp")
+                f.inputStream().use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                tmp.length() > 0 && tmp.renameTo(arquivoTrilha)
+            } catch (e: Exception) { false }
+            main.post {
+                if (ok) {
+                    uiPrefs.edit().putString("nomeTrilha", f.nameWithoutExtension).apply()
+                    js("aoTrilhaPersonalizada", JSONObject.quote(f.nameWithoutExtension))
+                } else Toast.makeText(this, "Não foi possível usar essa música", Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
 
     // Os quatro métodos são implementados: no Android < 11 eles não têm padrão.
@@ -853,6 +940,11 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun buscarMidia(ms: Long) = main.post { controle?.transportControls?.seekTo(ms) }
         @JavascriptInterface fun escolherTrilha() = main.post { escolherAudio() }
+        @JavascriptInterface fun tocarTrilha(inicioMs: Int) = main.post { this@MainActivity.tocarTrilha(inicioMs) }
+        @JavascriptInterface fun pararTrilha() = main.post { this@MainActivity.pararTrilha() }
+        @JavascriptInterface fun volumeTrilha(v: Float) = main.post { try { trilhaPlayer?.setVolume(v, v) } catch (e: Exception) {} }
+        @JavascriptInterface fun listarAudios(): String = this@MainActivity.listarAudios()
+        @JavascriptInterface fun usarAudio(caminho: String) = main.post { this@MainActivity.usarAudio(caminho) }
         @JavascriptInterface fun trilhaPersonalizada(): String =
             if (arquivoTrilha.exists()) "file://" + arquivoTrilha.absolutePath + "?v=" + arquivoTrilha.lastModified() else ""
         @JavascriptInterface fun nomeTrilha(): String = uiPrefs.getString("nomeTrilha", "") ?: ""

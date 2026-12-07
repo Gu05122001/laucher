@@ -22,7 +22,7 @@
       ler: function (k) { if (k in mem) return mem[k]; try { return localStorage.getItem('p_' + k) || ''; } catch (e) { return ''; } },
       manterTela: function () {},
       iconeApp: function () { return ''; },
-      escolherTrilha: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
+      escolherTrilha: function () {}, tocarTrilha: function () {}, pararTrilha: function () {}, volumeTrilha: function () {}, listarAudios: function () { return JSON.stringify([{ nome: 'Tokyo Drift', caminho: '/x.mp3', pasta: 'Mídias/Músicas' }]); }, usarAudio: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
       falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, tocarSaudacao: function () { return false; }, vozPronta: function () { return false; }, musicaTocando: function () { return false; }, configurarVoz: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
@@ -837,9 +837,10 @@
     else if (d.som !== undefined && b.parentNode.id === 'segSom') {
       salvar('som', d.som); atualizarTemaUI();
       var tem = ''; try { tem = Adak.trilhaPersonalizada(); } catch (e) {}
-      if (d.som === 'minha' && !tem) Adak.escolherTrilha(); else tocarSom(d.som);
+      if (d.som === 'minha' && !tem) abrirListaMusicas(); else tocarSom(d.som);
     }
-    else if (d.acao === 'escolherTrilha') { Adak.escolherTrilha(); }
+    else if (d.acao === 'escolherTrilha') { abrirListaMusicas(); }
+    else if (d.audio) { fecharSeletor(); Adak.usarAudio(d.audio); }
     else if (d.ini) { salvar('trilhaIni', Math.max(0, Math.min(600, (parseFloat(pref('trilhaIni')) || 0) + parseFloat(d.ini)))); atualizarTemaUI(); tocarSom('minha'); }
     else if (d.acao === 'testarAbertura') { abertura(true); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
@@ -863,9 +864,14 @@
     if (!nome) return null;
     var src = 'sons/' + nome + '.ogg', ini = 0;
     if (nome === 'minha') {
+      // a música escolhida toca pelo próprio Android (mais confiável que pelo navegador interno)
       try { src = Adak.trilhaPersonalizada(); } catch (e) { src = ''; }
       if (!src) return null;
       ini = parseFloat(pref('trilhaIni')) || 0;
+      try { Adak.tocarTrilha(Math.round(ini * 1000)); } catch (e) { return null; }
+      somAtual = { _v: 0.9, pause: function () { try { Adak.pararTrilha(); } catch (e) {} } };
+      Object.defineProperty(somAtual, 'volume', { get: function () { return this._v; }, set: function (x) { this._v = x; try { Adak.volumeTrilha(x); } catch (e) {} } });
+      return somAtual;
     }
     try {
       var a = somAtual = new Audio(src); a.volume = 0.9;
@@ -874,6 +880,28 @@
     } catch (e) {}
     return somAtual;
   }
+  // escolher a música da abertura numa lista própria (a central não tem seletor de arquivos)
+  function abrirListaMusicas() {
+    var r = ''; try { r = Adak.listarAudios(); } catch (e) { r = '[]'; }
+    if (r === 'sem-permissao') return;   // o Android vai perguntar; depois volta em aoPermissaoAudio
+    var lista = []; try { lista = JSON.parse(r); } catch (e) {}
+    $('selTitulo').textContent = 'Música da abertura';
+    var corpo = $('selCorpo'); corpo.innerHTML = '';
+    var box = document.createElement('div'); box.className = 'sel-lista'; corpo.appendChild(box);
+    if (!lista.length) {
+      var v = document.createElement('div'); v.className = 'sel-vazio';
+      v.textContent = 'Nenhuma música encontrada no aparelho ou no pendrive.'; box.appendChild(v);
+    }
+    lista.forEach(function (m) {
+      var b = document.createElement('button'); b.className = 'sel-musica'; b.dataset.audio = m.caminho;
+      b.innerHTML = '<i data-icon="music"></i><div><b></b><small></small></div>';
+      b.querySelector('b').textContent = m.nome; b.querySelector('small').textContent = m.pasta;
+      box.appendChild(b);
+    });
+    pintarIcones(corpo); corpo.scrollTop = 0;
+    $('seletor').classList.add('ativa');
+  }
+  window.aoPermissaoAudio = function () { abrirListaMusicas(); };
   window.aoTrilhaPersonalizada = function () { salvar('som', 'minha'); atualizarTemaUI(); tocarSom('minha'); };
   function volumeTrilha(v, ms) {
     var a = somAtual; if (!a) return;
