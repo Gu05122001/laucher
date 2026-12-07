@@ -717,6 +717,8 @@
       txt += ' · Fonte: ' + (dg.appFonte || dg.fonte || '—');
       if (dg.notificacao) txt += ' · Notificação: ' + dg.notificacao.app + ' "' + dg.notificacao.titulo + '" [' + dg.notificacao.botoes.join(', ') + ']';
       else if (dg.acesso) txt += ' · Nenhuma notificação de música';
+      if (dg.rota) txt += ' · Último comando: ' + dg.rota;
+      txt += dg.ouvinte ? ' · Leitor de notificações ligado' : ' · Leitor de notificações DESLIGADO';
       $('diagMidia').textContent = txt;
     } catch (e) {}
     aplicarPapel();

@@ -523,15 +523,52 @@ class MainActivity : Activity() {
         "proxima" to KeyEvent.KEYCODE_MEDIA_NEXT, "anterior" to KeyEvent.KEYCODE_MEDIA_PREVIOUS)
 
     /** Manda o botão direto ao app de fábrica (Música BT, Música...), que costuma ouvir MEDIA_BUTTON. */
-    private fun botaoParaApp(codigo: Int) {
+    private var ultimaRota = ""
+
+    /** Pacotes que provavelmente tocam música na central (o escolhido como fonte primeiro). */
+    private fun pacotesDeMusica(): List<String> {
+        val lista = mutableListOf<String>()
         val chave = uiPrefs.getString("fonteMidia", "") ?: ""
-        val pkg = atalhosPrefs.getString(chave, null) ?: return
-        val t = SystemClock.uptimeMillis()
-        for (acaoTecla in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-            val i = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg)
-                .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(t, t, acaoTecla, codigo, 0))
-            try { sendBroadcast(i) } catch (e: Exception) {}
+        atalhosPrefs.getString(chave, null)?.let { lista.add(it) }
+        for (k in listOf("btmusic", "usb")) atalhosPrefs.getString(k, null)?.let { if (it !in lista) lista.add(it) }
+        val chaves = listOf("música", "musica", "music", "bt", "bluetooth", "player", "media", "mídia")
+        for (r in appsInstalados()) {
+            val nome = r.loadLabel(packageManager).toString().lowercase()
+            val pkg = r.activityInfo.packageName
+            if (pkg !in lista && chaves.any { nome.contains(it) || pkg.lowercase().contains(it) }) lista.add(pkg)
         }
+        return lista.take(8)
+    }
+
+    /** Manda o botão direto aos apps de fábrica (Música BT, Música...), pelos caminhos que esses apps costumam ouvir. */
+    private fun botaoParaApp(codigo: Int) {
+        val t = SystemClock.uptimeMillis()
+        val comando = when (codigo) {
+            KeyEvent.KEYCODE_MEDIA_NEXT -> "next"; KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "previous"; else -> "togglepause"
+        }
+        val alvos = pacotesDeMusica()
+        for (pkg in alvos) {
+            val receptores = try {
+                packageManager.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg), 0)
+            } catch (e: Exception) { emptyList() }
+            for (acaoTecla in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                val ev = KeyEvent(t, t, acaoTecla, codigo, 0)
+                if (receptores.isEmpty()) {
+                    try { sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg).putExtra(Intent.EXTRA_KEY_EVENT, ev)) } catch (e: Exception) {}
+                } else for (r in receptores) {
+                    try {
+                        sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON)
+                            .setComponent(ComponentName(r.activityInfo.packageName, r.activityInfo.name))
+                            .putExtra(Intent.EXTRA_KEY_EVENT, ev))
+                    } catch (e: Exception) {}
+                }
+            }
+            // players baseados no player do Android antigo
+            try { sendBroadcast(Intent("com.android.music.musicservicecommand").setPackage(pkg).putExtra("command", comando)) } catch (e: Exception) {}
+        }
+        try { sendBroadcast(Intent("com.android.music.musicservicecommand").putExtra("command", comando)) } catch (e: Exception) {}
+        try { sendBroadcast(Intent("com.android.music.musicservicecommand.$comando")) } catch (e: Exception) {}
+        ultimaRota = "tecla+broadcast → " + alvos.joinToString(", ")
     }
 
     private val PALAVRAS = mapOf(
@@ -560,15 +597,21 @@ class MainActivity : Activity() {
     private fun comandoMidia(acao: String) {
         val c = controle
         val n = MidiaListener.atual
-        val cServe = c != null && (c.playbackState?.state == PlaybackState.STATE_PLAYING || n == null || c.packageName == n.pacote)
+        val musicaAtiva = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
+        // se algo toca e não é a sessão conhecida (ex.: Música BT de fábrica), a sessão antiga não manda
+        val cServe = c != null && (c.playbackState?.state == PlaybackState.STATE_PLAYING ||
+            c.packageName == n?.pacote || (n == null && !musicaAtiva))
         if (cServe && c != null) {
+            ultimaRota = "sessão de mídia: " + c.packageName
             val t = c.transportControls
             when (acao) {
                 "play" -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
                 "proxima" -> t.skipToNext()
                 "anterior" -> t.skipToPrevious()
             }
-        } else if (!acaoDaNotificacao(acao)) {
+        } else if (acaoDaNotificacao(acao)) {
+            ultimaRota = "botão da notificação: " + (MidiaListener.atual?.pacote ?: "")
+        } else {
             val k = TECLAS[acao] ?: return
             teclaMidia(k)
             botaoParaApp(k)
@@ -716,6 +759,7 @@ class MainActivity : Activity() {
             MidiaListener.atual?.let { o.put("notificacao", JSONObject().put("app", it.pacote).put("titulo", it.titulo)
                 .put("botoes", JSONArray(it.acoes.map { a -> a.first }))) }
             o.put("ouvinte", MidiaListener.instancia != null)
+            o.put("rota", ultimaRota)
             return o.toString()
         }
         @JavascriptInterface fun tocando(): Boolean =
