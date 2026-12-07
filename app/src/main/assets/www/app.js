@@ -811,7 +811,11 @@
     if (d.tela) irPara(d.tela);
     else if (d.atalho) Adak.abrir(d.atalho);
     else if (d.pacote) Adak.abrirApp(d.pacote);
-    else if (d.midia) Adak.midia(d.midia);
+    else if (d.midia) {
+      // se a música da abertura ainda estiver sumindo, para na hora para não misturar com a sua
+      if (somAtual && !$('abertura').classList.contains('ativa')) { try { somAtual.pause(); } catch (e) {} somAtual = null; clearTimeout(fimTrilha); }
+      Adak.midia(d.midia);
+    }
     else if (d.vol) Adak.volume(d.vol);
     else if (d.espera) { salvar('espera', d.espera); atualizarAjustes(); }
     else if (d.corespera) { salvar('corEspera', d.corespera); atualizarAjustes(); }
@@ -859,6 +863,7 @@
   // ================================================================ abertura (≈9 s: luz, carro girando 360°, boas-vindas)
   var somAtual = null, abTimers = [];
   function tocarSom(nome) {
+    clearTimeout(fimTrilha);
     try { if (somAtual) somAtual.pause(); } catch (e) {}
     somAtual = null;
     if (!nome) return null;
@@ -905,8 +910,13 @@
   window.aoTrilhaPersonalizada = function () { salvar('som', 'minha'); atualizarTemaUI(); tocarSom('minha'); };
   function volumeTrilha(v, ms) {
     var a = somAtual; if (!a) return;
-    var de = a.volume, t0 = performance.now();
-    (function passo(t) { var f = Math.min(1, (t - t0) / ms); try { a.volume = de + (v - de) * f; } catch (e) {} if (f < 1) requestAnimationFrame(passo); })(t0);
+    var de = a.volume, t0 = Date.now();
+    clearInterval(a._fade);
+    a._fade = setInterval(function () {
+      var f = Math.min(1, (Date.now() - t0) / ms);
+      try { a.volume = de + (v - de) * f * f * (3 - 2 * f); } catch (e) {}
+      if (f >= 1) clearInterval(a._fade);
+    }, 50);
   }
   var abGiro = null;
   function girarAbertura(cv, inicio, dur) {
@@ -933,12 +943,19 @@
     }
     cancelAnimationFrame(abGiro); abGiro = requestAnimationFrame(passo);
   }
+  var fimTrilha = null;
   function fecharAbertura() {
     abTimers.forEach(clearTimeout); abTimers = [];
     var el = $('abertura');
     el.classList.add('saindo');
-    volumeTrilha(0, 700);
-    setTimeout(function () { el.classList.remove('ativa', 'saindo'); try { if (somAtual) somAtual.pause(); } catch (e) {} }, 800);
+    setTimeout(function () { el.classList.remove('ativa', 'saindo'); }, 800);
+    // a música continua depois da abertura e vai sumindo aos poucos enquanto você já usa a central
+    var som = somAtual;
+    if (som) {
+      volumeTrilha(0, 8000);
+      clearTimeout(fimTrilha);
+      fimTrilha = setTimeout(function () { try { som.pause(); } catch (e) {} if (somAtual === som) somAtual = null; }, 8200);
+    }
     try { Adak.pararFala(); } catch (e) {}
   }
   function textoSaudacao() {
