@@ -35,7 +35,7 @@
   var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
-    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '', layout: 'luna' };
+    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto', trilhaIni: '0', barra: '', layout: 'luna', corLay: 'layout', modo: 'padrao' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
   function salvar(k, v) { Adak.salvar(k, String(v)); }
 
@@ -204,6 +204,23 @@
     LAYOUTS.forEach(function (x) { app.classList.remove('lay-' + x[0]); });
     app.classList.toggle('lay', l !== 'luna');
     if (l !== 'luna') app.classList.add('lay-' + l);
+    // cores e modo escolhidos pelo usuário valendo também nos layouts
+    var semModo = { luna: 1, oficina: 1, gti: 1, foto: 1 };
+    var modo = semModo[l] ? 'padrao' : pref('modo');
+    app.classList.remove('modo-claro', 'modo-escuro');
+    if (modo === 'claro' || modo === 'escuro') app.classList.add('modo-' + modo);
+    var st = app.style, minhas = l !== 'luna' && pref('corLay') === 'minha';
+    ['--ac', '--ac2', '--ac3', '--tinta', '--bg', '--s1', '--r1', '--r2'].forEach(function (k) { st.removeProperty(k); });
+    if (minhas) {
+      var raiz = document.documentElement.style;
+      ['--ac', '--ac2', '--ac3', '--tinta'].forEach(function (k) { st.setProperty(k, raiz.getPropertyValue(k)); });
+      var claroNativo = { vitrine: 1, papel: 1 };
+      if (modo === 'escuro' || (modo === 'padrao' && !claroNativo[l])) ['--bg', '--s1', '--r1', '--r2'].forEach(function (k) { st.setProperty(k, raiz.getPropertyValue(k)); });
+    }
+    var bl = document.querySelector('.bloco-layout');
+    if (bl) { bl.classList.toggle('sem-opcoes', l === 'luna'); bl.classList.toggle('sem-modo', !!semModo[l]); }
+    document.querySelectorAll('#segCorLay button').forEach(function (b) { b.classList.toggle('sel', b.dataset.corlay === pref('corLay')); });
+    document.querySelectorAll('#segModo button').forEach(function (b) { b.classList.toggle('sel', b.dataset.modo === modo); });
     var mod = NOMES_MODELO[pref('modelo')] || 'Jetta';
     if (l === 'vitrine') { $('hMarca1').textContent = mod; $('hMarca2').textContent = pref('logo1') + '  ' + pref('logo2'); }
     else { $('hMarca1').textContent = pref('logo1'); $('hMarca2').textContent = pref('logo2'); }
@@ -245,7 +262,7 @@
       b.style.background = 'linear-gradient(160deg,rgb(' + f.s1 + '),rgb(' + f.bg + '))';
       af.appendChild(b);
     });
-    $('matizAcento').addEventListener('input', function () { salvar('acento', hslHex(+this.value, 78, 58)); aplicarTema(); });
+    $('matizAcento').addEventListener('input', function () { salvar('acento', hslHex(+this.value, 78, 58)); salvar('corLay', 'minha'); aplicarTema(); });
     $('matizCarro').addEventListener('input', function () { salvar('carro', hslHex(+this.value, 70, 42)); aplicarTema(); });
     ['logo1', 'logo2'].forEach(function (k) {
       var inp = $('in' + k.charAt(0).toUpperCase() + k.slice(1));
@@ -794,11 +811,13 @@
     else if (d.acao === 'permGps') Adak.pedirLocalizacao();
     else if (d.acao === 'permMidia') Adak.pedirAcessoMidia();
     else if (d.acao === 'permMusicas') { Adak.pedirPermissaoMusicas(); }
-    else if (d.acento) { salvar('acento', d.acento); aplicarTema(); }
+    else if (d.acento) { salvar('acento', d.acento); salvar('corLay', 'minha'); aplicarTema(); }
     else if (d.carro !== undefined && b.classList.contains('amostra')) { salvar('carro', d.carro); aplicarTema(); }
-    else if (d.fundo) { salvar('fundo', d.fundo); aplicarTema(); }
+    else if (d.fundo) { salvar('fundo', d.fundo); salvar('corLay', 'minha'); if (pref('modo') === 'claro') salvar('modo', 'padrao'); aplicarTema(); }
     else if (d.estilo) { salvar('estilo', d.estilo); aplicarTema(); }
-    else if (d.layout) { salvar('layout', d.layout); aplicarLayout(); }
+    else if (d.layout) { salvar('layout', d.layout); salvar('corLay', 'layout'); salvar('modo', 'padrao'); aplicarLayout(); }
+    else if (d.corlay) { salvar('corLay', d.corlay); aplicarLayout(); }
+    else if (d.modo) { salvar('modo', d.modo); aplicarLayout(); }
     else if (d.modelo) { salvar('modelo', d.modelo); aplicarTema(); }
     else if (d.som !== undefined && b.parentNode.id === 'segSom') {
       salvar('som', d.som); atualizarTemaUI();
@@ -810,7 +829,7 @@
     else if (d.acao === 'testarAbertura') { abertura(true); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['layout', 'barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['corLay', 'modo', 'layout', 'barra', 'trilhaIni', 'som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
       aplicarTema(); montarBarra();
     }

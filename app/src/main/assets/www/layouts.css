@@ -462,3 +462,42 @@
 #app.lay-papel .dock button:last-child{border-right:none}
 #app.lay-papel .dock .ico{display:none}
 #app.lay-papel .hora{font:400 24px var(--fn)}
+
+/* =====================================================================
+   Opções no Personalizar
+   ===================================================================== */
+.linhas-layout{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.sem-opcoes .linhas-layout{display:none}
+.sem-modo .linha-modo{visibility:hidden}
+
+/* =====================================================================
+   MODO escuro / claro (vale para os layouts que permitem)
+   ===================================================================== */
+#app.lay.modo-escuro{--bg:15,16,18;--s1:26,28,31;--r1:11,12,13;--texto:#EEF0F2;--medio:#A6ACB2;--suave:#686F76;--linha:rgba(255,255,255,.09);
+  --card:rgb(var(--s1));--btn:rgba(255,255,255,.05);background:rgb(var(--bg))}
+#app.lay.modo-claro{--bg:236,237,239;--s1:250,250,251;--r1:226,227,230;--texto:#16181B;--medio:#555B62;--suave:#8A9097;--linha:rgba(0,0,0,.1);
+  --card:rgb(var(--s1));--btn:rgba(0,0,0,.04);background:rgb(var(--bg))}
+#app.lay.modo-claro .rail,#app.lay.modo-escuro .rail{background:rgb(var(--r1))}
+/* Vitrine à noite */
+#app.lay-vitrine.modo-escuro{--ac:238,238,236;--tinta:#111;background:radial-gradient(ellipse 70% 55% at 50% 45%,rgb(var(--s1)),rgb(var(--bg)) 72%)}
+#app.lay-vitrine.modo-escuro .h-marca b{color:rgba(255,255,255,.06)}
+#app.lay-vitrine.modo-escuro :is(.play,.cp-ico){color:var(--tinta)}
+#app.lay-vitrine.modo-escuro .palco .sombra-chao{opacity:.8}
+#app.lay-vitrine.modo-escuro .dock .ico i{color:#111}
+/* Papel à noite: sépia escuro */
+#app.lay-papel.modo-escuro{--bg:29,26,22;--s1:29,26,22;--r1:24,21,18;--ac:226,112,84;--texto:#EEE7D8;--medio:#B5AC9B;--suave:#7F776A;--linha:rgba(238,231,216,.16)}
+#app.lay-papel.modo-escuro .controles button{border-color:var(--texto)}
+/* Estrada e Grade claros */
+#app.lay-estrada .cartao,#app.lay-estrada .dock button{background:var(--card)}
+#app.lay-estrada.modo-claro{--ac:196,140,0}
+#app.lay-estrada.modo-claro .h-dados .d-vel small{color:var(--agua)}
+#app.lay-grade.modo-claro{--card:transparent}
+#app.lay-wangan.modo-claro .hb-segs i{background:rgba(0,0,0,.1)}
+#app.lay-wangan.modo-claro .hb-segs i.on{background:var(--texto)}
+#app.lay-wangan.modo-claro .hb-segs i.alto.on{background:var(--agua)}
+#app.lay-wangan.modo-claro #home .palco{background:repeating-linear-gradient(-60deg,rgba(0,0,0,.035) 0 2px,transparent 2px 14px)}
+#app.lay-blocos.modo-claro #home .palco{background:#C9D3DB}
+#app.lay-blocos.modo-claro #home .palco::after{color:rgba(0,0,0,.45)}
+#app.lay-painel.modo-claro .g-cubo{fill:var(--texto)}
+/* com "Minhas" cores, o fundo escolhido também entra (cartões e barra) */
+#app.lay[style*="--s1"]:not(.modo-claro){--card:rgb(var(--s1))}
