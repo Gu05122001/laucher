@@ -28,7 +28,6 @@ button:active{transform:scale(.965)}
 h1{margin:0;font-family:var(--disp);font-size:26px;font-weight:600;letter-spacing:.2px}
 i[data-icon]{display:inline-flex;flex-shrink:0}
 i[data-icon] svg{width:100%;height:100%}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* atmosfera: vazamentos de luz + grade de pontos + grão */
 #app{position:relative;display:flex;height:600px;transform-origin:0 0;isolation:isolate;
@@ -406,4 +405,9 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
 .ab-frase i{display:block;width:70px;height:2px;background:linear-gradient(90deg,transparent,var(--agua))}
 .ab-frase i:last-child{transform:scaleX(-1)}
 .ativa .ab-frase{animation:abSobe .9s cubic-bezier(.2,.8,.2,1) 4.6s both}
+.abertura.estatico :is(.ab-luz,.ab-marca,.ab-info,.ab-ola,.ab-frase,.ab-anel,#abCarro){animation:none!important;opacity:1!important}
+.abertura.estatico .ab-linha{animation:none!important;transform:scaleX(1);opacity:.4}
+.abertura.estatico .ab-anel{transform:translate(-50%,-50%) scale(1)}
+.abertura.estatico #abCarro{transform:translate(-50%,-50%);filter:none}
+.abertura.estatico .ab-flash{display:none}
 .bloco-abertura .segmentos button{padding:0 8px;font-size:12px}

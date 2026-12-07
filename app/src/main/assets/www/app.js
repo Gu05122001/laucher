@@ -891,6 +891,11 @@
     cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
     el.classList.remove('ativa', 'saindo'); void el.offsetWidth; el.classList.add('ativa');
     girarAbertura(cv, 1700, 4600);   // uma volta completa depois do "drop"
+    el.classList.remove('estatico');
+    // se a central estiver com animações desligadas (acessibilidade), mostra tudo parado em vez de tela preta
+    abTimers.push(setTimeout(function () {
+      if (parseFloat(getComputedStyle(document.querySelector('.ab-ola')).opacity) < 0.05) el.classList.add('estatico');
+    }, 3400));
     tocarSom(som);
     if (voz) {
       abTimers.push(setTimeout(function () { volumeTrilha(0.32, 400); Adak.falar((nome ? 'Olá, ' + nome + '. ' : 'Olá. ') + 'Seja bem-vindo. ' + frase); }, 2200));
