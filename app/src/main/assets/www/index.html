@@ -29,6 +29,7 @@
       <div class="status-dir">
         <span class="clima-mini" id="climaMini"></span>
         <span id="data" class="data"></span>
+        <button class="topo-btn mic-btn" data-acao="voz" aria-label="Falar com a Luna"><i data-icon="mic"></i></button>
         <button class="topo-btn" data-acao="espera" aria-label="Tela de espera"><i data-icon="moon"></i></button>
         <button class="topo-btn" data-tela="ajustes" aria-label="Ajustes do launcher"><i data-icon="sliders"></i></button>
       </div>
@@ -268,6 +269,16 @@
           <div class="linha"><span>Grade do piso</span><button class="chave" id="chPiso" role="switch" aria-checked="true"><span></span></button></div>
         </div>
         <div class="cartao bloco">
+          <h2>Abertura</h2>
+          <div class="linha"><span>Som</span>
+            <div class="segmentos" id="segSom">
+              <button data-som="">Nenhum</button><button data-som="suave">Suave</button><button data-som="esportivo">Esportivo</button><button data-som="digital">Digital</button>
+            </div>
+          </div>
+          <div class="linha"><span>Animação do carro</span><button class="chave" id="chAnim" role="switch" aria-checked="true"><span></span></button></div>
+          <button class="acao" data-acao="testarAbertura"><i data-icon="play"></i>Ver abertura</button>
+        </div>
+        <div class="cartao bloco">
           <h2>Texto do menu</h2>
           <label class="campo"><span>Linha 1</span><input id="inLogo1" maxlength="18" autocomplete="off" spellcheck="false"></label>
           <label class="campo"><span>Linha 2</span><input id="inLogo2" maxlength="18" autocomplete="off" spellcheck="false"></label>
@@ -311,6 +322,22 @@
         <button data-midia="proxima" aria-label="Próxima"><i data-icon="next"></i></button>
       </div>
     </div>
+  </section>
+
+  <!-- ABERTURA -->
+  <section id="abertura" class="abertura" aria-hidden="true">
+    <div class="ab-luz"></div>
+    <div class="ab-linha"></div>
+    <div class="ab-anel"></div>
+    <canvas id="abCarro" width="760" height="330"></canvas>
+    <div class="ab-nome"><b id="abNome1">LUNA</b><span id="abNome2">@silver_mk5.br</span></div>
+  </section>
+
+  <!-- ASSISTENTE DE VOZ -->
+  <section id="voz" class="voz" aria-label="Assistente de voz">
+    <div class="voz-orbe" id="vozOrbe"><span></span><span></span><span></span><i data-icon="mic"></i></div>
+    <div class="voz-ouvido" id="vozOuvido"></div>
+    <div class="voz-resposta" id="vozResposta"></div>
   </section>
 </div>
 <script src="app.js"></script>

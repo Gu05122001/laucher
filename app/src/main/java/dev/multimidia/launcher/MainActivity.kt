@@ -113,6 +113,10 @@ class MainActivity : Activity() {
         setContentView(web)
         pedirLocalizacaoSeNecessario()
         main.postDelayed(relogioTocador, 1000)
+        registerReceiver(ouvinteTela, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
+        })
+        if (temMicrofone()) main.postDelayed({ voz.preparar() }, 4000)
     }
 
     override fun onResume() {
@@ -126,6 +130,8 @@ class MainActivity : Activity() {
         pararGps()
         desconectarMidia()
         tocador.liberar()
+        voz.liberar()
+        try { unregisterReceiver(ouvinteTela) } catch (e: Exception) {}
         super.onDestroy()
     }
 
@@ -238,6 +244,9 @@ class MainActivity : Activity() {
     private fun temPermissaoMusicas() =
         Build.VERSION.SDK_INT < 23 || checkSelfPermission(permissaoMusicas()) == PackageManager.PERMISSION_GRANTED
 
+    private fun temMicrofone() =
+        Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
     private fun pedirLocalizacaoSeNecessario() {
         if (!temLocalizacao() && Build.VERSION.SDK_INT >= 23) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -249,6 +258,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 1) iniciarGps()
         if (code == 2) { tocador.carregarBiblioteca(); js("aoBiblioteca", "null") }
+        if (code == 3 && temMicrofone()) { voz.preparar(); voz.ouvir() }
     }
 
     // Os quatro métodos são implementados: no Android < 11 eles não têm padrão.
@@ -331,6 +341,18 @@ class MainActivity : Activity() {
     private var capaB64 = ""
     private var midiaConectada = false
     val tocador by lazy { Tocador(this) { main.post { enviarMidia() } } }
+    val voz by lazy { Voz(this) { fn, arg -> js(fn, arg) } }
+
+    // abertura: toca de novo quando a tela volta depois de um tempo apagada (ignição)
+    private var telaApagouEm = 0L
+    private val ouvinteTela = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            when (i?.action) {
+                Intent.ACTION_SCREEN_OFF -> telaApagouEm = System.currentTimeMillis()
+                Intent.ACTION_SCREEN_ON -> if (telaApagouEm > 0 && System.currentTimeMillis() - telaApagouEm > 120_000) js("abertura", "null")
+            }
+        }
+    }
     private val relogioTocador = object : Runnable {
         override fun run() { if (tocador.tocando) enviarMidia(); main.postDelayed(this, 1000) }
     }
@@ -560,6 +582,18 @@ class MainActivity : Activity() {
         @JavascriptInterface fun trocarApp(chave: String) = main.post { escolherApp(chave) }
 
         @JavascriptInterface fun midia(acao: String) = main.post { comandoMidia(acao) }
+        @JavascriptInterface fun ouvir() = main.post {
+            if (!temMicrofone()) { if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 3) }
+            else voz.ouvir()
+        }
+        @JavascriptInterface fun pararDeOuvir() = main.post { voz.parar() }
+        @JavascriptInterface fun falar(texto: String) = main.post { voz.falar(texto) }
+        @JavascriptInterface fun vozEstado(): String = voz.estado
+        @JavascriptInterface fun nomesApps(): String {
+            val arr = JSONArray()
+            for (r in appsInstalados()) arr.put(JSONObject().put("nome", r.loadLabel(packageManager).toString()).put("pacote", r.activityInfo.packageName))
+            return arr.toString()
+        }
         @JavascriptInterface fun temPermissaoMusicas(): Boolean = this@MainActivity.temPermissaoMusicas()
         @JavascriptInterface fun pedirPermissaoMusicas() = main.post {
             if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(permissaoMusicas()), 2)
