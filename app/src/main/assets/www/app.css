@@ -369,6 +369,11 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
 /* ---------- abertura (≈9 s, sincronizada com a trilha "Velocidade": drop em 1,7 s) ---------- */
 .abertura{position:absolute;inset:0;z-index:48;display:none;overflow:hidden;background:#000}
 .abertura.ativa{display:block}
+/* enquanto a central liga: tela preta com a marca pulsando, antes de qualquer coisa aparecer */
+.abertura.preparando{display:block}
+.abertura.preparando:not(.ativa) .ab-marca{opacity:1;left:50%;top:50%;transform:translate(-50%,-50%);align-items:center;animation:abPulsa 1.6s ease-in-out infinite}
+.abertura.preparando:not(.ativa) .ab-marca b{font-size:30px;letter-spacing:12px}
+@keyframes abPulsa{0%,100%{opacity:.35}50%{opacity:1}}
 .abertura.saindo{animation:abSai .8s ease-in forwards}
 @keyframes abSai{to{opacity:0}}
 .ab-luz{position:absolute;left:50%;top:48%;width:980px;height:560px;transform:translate(-50%,-50%);opacity:0;

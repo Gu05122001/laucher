@@ -349,8 +349,8 @@ class MainActivity : Activity() {
                 estadoVoz = if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) "sem-dados" else "ok"
                 tts?.setSpeechRate(0.98f)
                 ttsPronto = estadoVoz == "ok"
-                if (ttsPronto) falaPendente?.let { falar(it) }
                 falaPendente = null
+                if (ttsPronto) textoParaGravar?.let { main.postDelayed({ gravarSaudacao(it) }, 4000) }
             } else { estadoVoz = "sem-motor"; ttsPronto = false }
         }
         tts = try {
@@ -381,8 +381,29 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Não foi possível abrir as opções de voz", Toast.LENGTH_LONG).show()
     }
 
+    // ---- saudação gravada: a voz é gerada uma vez e guardada, para tocar na hora certa logo que a central liga
+    private val arquivoSaudacao by lazy { File(filesDir, "saudacao.wav") }
+    private var textoParaGravar: String? = null
+    private fun saudacaoPronta(t: String) = arquivoSaudacao.exists() && arquivoSaudacao.length() > 1000 &&
+        uiPrefs.getString("saudacaoTxt", "") == t
+    private fun gravarSaudacao(t: String) {
+        if (!ttsPronto) { textoParaGravar = t; return }
+        if (saudacaoPronta(t)) return
+        val tmp = File(filesDir, "saudacao.tmp.wav")
+        tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(id: String?) {}
+            override fun onError(id: String?) {}
+            override fun onDone(id: String?) {
+                if (id == "gravar" && tmp.length() > 1000 && tmp.renameTo(arquivoSaudacao))
+                    uiPrefs.edit().putString("saudacaoTxt", t).apply()
+            }
+        })
+        try { tts?.synthesizeToFile(t, android.os.Bundle(), tmp, "gravar") } catch (e: Exception) {}
+    }
+
     private fun falar(t: String) {
-        if (!ttsPronto) { falaPendente = t; if (estadoVoz != "") reiniciarTts() else iniciarTts(); return }
+        // se a voz ainda não carregou, não fala atrasado no meio da música: só prepara para a próxima vez
+        if (!ttsPronto) { textoParaGravar = t; if (estadoVoz != "") reiniciarTts() else iniciarTts(); return }
         tts?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "boasvindas")
     }
 
@@ -391,8 +412,10 @@ class MainActivity : Activity() {
     private val ouvinteTela = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             when (i?.action) {
-                Intent.ACTION_SCREEN_OFF -> telaApagouEm = System.currentTimeMillis()
-                Intent.ACTION_SCREEN_ON -> if (telaApagouEm > 0 && System.currentTimeMillis() - telaApagouEm > 120_000) js("abertura", "null")
+                Intent.ACTION_SCREEN_OFF -> { telaApagouEm = System.currentTimeMillis(); js("prepararAbertura", "null") }
+                Intent.ACTION_SCREEN_ON ->
+                    if (telaApagouEm > 0 && System.currentTimeMillis() - telaApagouEm > 120_000) main.postDelayed({ js("abertura", "null") }, 1500)
+                    else js("cancelarAbertura", "null")
             }
         }
     }
@@ -768,6 +791,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun midia(acao: String) = main.post { comandoMidia(acao) }
         @JavascriptInterface fun falar(texto: String) = main.post { this@MainActivity.falar(texto) }
         @JavascriptInterface fun estadoVoz(): String = this@MainActivity.estadoVoz
+        @JavascriptInterface fun vozPronta(): Boolean = ttsPronto
+        @JavascriptInterface fun musicaTocando(): Boolean =
+            (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
+        @JavascriptInterface fun audioSaudacao(texto: String): String {
+            if (saudacaoPronta(texto)) return "file://" + arquivoSaudacao.absolutePath + "?v=" + arquivoSaudacao.lastModified()
+            main.post { gravarSaudacao(texto) }
+            return ""
+        }
         @JavascriptInterface fun configurarVoz() = main.post { this@MainActivity.configurarVoz() }
         @JavascriptInterface fun pararFala() = main.post { try { tts?.stop() } catch (e: Exception) {} }
         @JavascriptInterface fun nomesApps(): String {
