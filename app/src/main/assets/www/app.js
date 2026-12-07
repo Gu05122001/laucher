@@ -27,7 +27,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ================================================================ preferências
-  var MODELOS = { jetta: 'frames', astra: 'frames_astra' };
+  var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
     logo1: 'LUNA', logo2: '@silver_mk5.br' };
