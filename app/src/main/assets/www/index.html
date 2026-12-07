@@ -29,7 +29,6 @@
       <div class="status-dir">
         <span class="clima-mini" id="climaMini"></span>
         <span id="data" class="data"></span>
-        <button class="topo-btn mic-btn" data-acao="voz" aria-label="Falar com a Luna"><i data-icon="mic"></i></button>
         <button class="topo-btn" data-acao="espera" aria-label="Tela de espera"><i data-icon="moon"></i></button>
         <button class="topo-btn" data-tela="ajustes" aria-label="Ajustes do launcher"><i data-icon="sliders"></i></button>
       </div>
@@ -268,14 +267,17 @@
           <div class="linha"><span>Luz e anel do carro</span><button class="chave" id="chBrilho" role="switch" aria-checked="true"><span></span></button></div>
           <div class="linha"><span>Grade do piso</span><button class="chave" id="chPiso" role="switch" aria-checked="true"><span></span></button></div>
         </div>
-        <div class="cartao bloco">
+        <div class="cartao bloco bloco-abertura">
           <h2>Abertura</h2>
-          <div class="linha"><span>Som</span>
+          <div class="linha"><span>Trilha</span>
             <div class="segmentos" id="segSom">
-              <button data-som="">Nenhum</button><button data-som="suave">Suave</button><button data-som="esportivo">Esportivo</button><button data-som="digital">Digital</button>
+              <button data-som="">Nenhuma</button><button data-som="velocidade">Velocidade</button><button data-som="esportivo">Esportivo</button><button data-som="suave">Suave</button><button data-som="digital">Digital</button>
             </div>
           </div>
-          <div class="linha"><span>Animação do carro</span><button class="chave" id="chAnim" role="switch" aria-checked="true"><span></span></button></div>
+          <div class="linha"><span>Voz de boas-vindas</span><button class="chave" id="chVoz" role="switch" aria-checked="true"><span></span></button></div>
+          <div class="linha"><span>Carro girando</span><button class="chave" id="chAnim" role="switch" aria-checked="true"><span></span></button></div>
+          <label class="campo"><span>Nome</span><input id="inNome" maxlength="24" autocomplete="off" spellcheck="false"></label>
+          <label class="campo"><span>Frase</span><input id="inFrase" maxlength="48" autocomplete="off"></label>
           <button class="acao" data-acao="testarAbertura"><i data-icon="play"></i>Ver abertura</button>
         </div>
         <div class="cartao bloco">
@@ -329,16 +331,15 @@
     <div class="ab-luz"></div>
     <div class="ab-linha"></div>
     <div class="ab-anel"></div>
+    <div class="ab-anel ab-anel2"></div>
     <canvas id="abCarro" width="760" height="330"></canvas>
-    <div class="ab-nome"><b id="abNome1">LUNA</b><span id="abNome2">@silver_mk5.br</span></div>
+    <div class="ab-flash"></div>
+    <div class="ab-marca"><b id="abNome1">LUNA</b><span id="abNome2"></span></div>
+    <div class="ab-info" id="abInfo"></div>
+    <div class="ab-ola"><b id="abOla">Olá, Gustavo</b><span>Seja bem-vindo</span></div>
+    <div class="ab-frase"><i></i><span id="abFrase">Vamos iniciar o trajeto</span><i></i></div>
   </section>
 
-  <!-- ASSISTENTE DE VOZ -->
-  <section id="voz" class="voz" aria-label="Assistente de voz">
-    <div class="voz-orbe" id="vozOrbe"><span></span><span></span><span></span><i data-icon="mic"></i></div>
-    <div class="voz-ouvido" id="vozOuvido"></div>
-    <div class="voz-resposta" id="vozResposta"></div>
-  </section>
 </div>
 <script src="app.js"></script>
 </body>

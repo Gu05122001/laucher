@@ -376,43 +376,43 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
 .app-musicas .ico-tema{background:radial-gradient(circle at 35% 30%,#9BE8A9,#3FB866 60%,#23824A);box-shadow:0 0 22px rgba(63,184,102,.4)}
 .diag{margin:0;font-size:12px;color:var(--suave);line-height:1.4;-webkit-user-select:text;user-select:text}
 
-/* ---------- abertura ---------- */
+/* ---------- abertura (≈9 s, sincronizada com a trilha "Velocidade": drop em 1,7 s) ---------- */
 .abertura{position:absolute;inset:0;z-index:48;display:none;overflow:hidden;background:#000}
-.abertura.ativa{display:block;animation:abSai .7s ease-in 2.9s forwards}
+.abertura.ativa{display:block}
+.abertura.saindo{animation:abSai .8s ease-in forwards}
 @keyframes abSai{to{opacity:0}}
-.ab-luz{position:absolute;left:50%;top:46%;width:900px;height:520px;transform:translate(-50%,-50%);opacity:0;
-  background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(var(--ac),.32),rgba(var(--ac),.06) 55%,transparent 72%);animation:abLuz 1.6s ease-out .5s forwards}
-@keyframes abLuz{to{opacity:1}}
-.ab-linha{position:absolute;left:0;right:0;top:63%;height:2px;transform:scaleX(0);
-  background:linear-gradient(90deg,transparent,rgb(var(--ac2)),transparent);box-shadow:0 0 18px rgba(var(--ac),.9);animation:abLinha 1.1s cubic-bezier(.2,.8,.2,1) .15s forwards}
-@keyframes abLinha{60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:.35}}
-.ab-anel{position:absolute;left:50%;top:63%;width:520px;height:84px;border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;
-  border:2px solid rgba(var(--ac),.8);box-shadow:0 0 30px rgba(var(--ac),.5),inset 0 0 24px rgba(var(--ac),.25);animation:abAnel 1.2s ease-out .55s forwards}
-@keyframes abAnel{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
-#abCarro{position:absolute;left:50%;top:40%;width:560px;height:auto;transform:translate(-50%,-50%) scale(.9);opacity:0;filter:brightness(0);
-  animation:abCarro 1.3s cubic-bezier(.2,.8,.2,1) .75s forwards}
-@keyframes abCarro{to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:brightness(1)}}
-.ab-nome{position:absolute;left:0;right:0;top:74%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;animation:abNome 1s ease-out 1.45s forwards}
-.ab-nome b{font-family:var(--disp);font-size:44px;font-weight:700;letter-spacing:22px;margin-left:22px;animation:abLetras 1.4s cubic-bezier(.2,.8,.2,1) 1.45s both}
-.ab-nome span{font-size:15px;font-weight:600;letter-spacing:2px;color:var(--agua)}
-@keyframes abNome{to{opacity:1}}
-@keyframes abLetras{from{letter-spacing:4px;margin-left:4px}to{letter-spacing:22px;margin-left:22px}}
-
-/* ---------- assistente de voz ---------- */
-.voz{position:absolute;inset:0;z-index:46;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;
-  background:radial-gradient(ellipse 60% 60% at 50% 45%,rgba(var(--s1),.94),rgba(2,3,4,.97))}
-.voz.ativa{display:flex;animation:surge .25s ease-out}
-.voz-orbe{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center;color:var(--tinta)}
-.voz-orbe i{position:relative;width:46px;height:46px;z-index:2}
-.voz-orbe span{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgb(var(--ac2)),var(--agua) 60%,rgb(var(--ac3)));
-  box-shadow:0 0 50px rgba(var(--ac),.6)}
-.voz-orbe span:nth-child(2),.voz-orbe span:nth-child(3){background:none;border:2px solid rgba(var(--ac),.5);box-shadow:none}
-.voz.ouvindo .voz-orbe span:nth-child(2){animation:onda-voz 1.6s ease-out infinite}
-.voz.ouvindo .voz-orbe span:nth-child(3){animation:onda-voz 1.6s ease-out .8s infinite}
-.voz.ouvindo .voz-orbe span:first-child{animation:pulsa-voz 1.2s ease-in-out infinite}
-@keyframes onda-voz{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
-@keyframes pulsa-voz{50%{transform:scale(1.06)}}
-.voz.pensando .voz-orbe span:first-child{filter:saturate(.4) brightness(.8)}
-.voz-ouvido{min-height:46px;max-width:760px;text-align:center;font-family:var(--disp);font-size:34px;font-weight:600;line-height:1.2}
-.voz-resposta{min-height:24px;max-width:700px;text-align:center;font-size:18px;color:var(--agua)}
-.mic-btn{color:var(--agua)!important}
+.ab-luz{position:absolute;left:50%;top:48%;width:980px;height:560px;transform:translate(-50%,-50%);opacity:0;
+  background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(var(--ac),.34),rgba(var(--ac),.06) 55%,transparent 72%)}
+.ativa .ab-luz{animation:abFade 1.4s ease-out 1.6s both}
+@keyframes abFade{from{opacity:0}to{opacity:1}}
+.ab-linha{position:absolute;left:0;right:0;top:66%;height:2px;transform:scaleX(0);
+  background:linear-gradient(90deg,transparent,rgb(var(--ac2)),transparent);box-shadow:0 0 18px rgba(var(--ac),.9)}
+.ativa .ab-linha{animation:abLinha 1.6s cubic-bezier(.2,.8,.2,1) .1s both}
+@keyframes abLinha{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:.3}}
+.ab-anel{position:absolute;left:50%;top:66%;width:560px;height:90px;border-radius:50%;transform:translate(-50%,-50%) scale(.15);opacity:0;
+  border:2px solid rgba(var(--ac),.85);box-shadow:0 0 34px rgba(var(--ac),.55),inset 0 0 26px rgba(var(--ac),.25)}
+.ab-anel2{width:700px;height:116px;border-color:rgba(var(--ac),.25);box-shadow:none}
+.ativa .ab-anel{animation:abAnel .9s cubic-bezier(.2,.9,.3,1.2) 1.7s both}
+.ativa .ab-anel2{animation:abAnel 1.1s cubic-bezier(.2,.9,.3,1) 1.85s both}
+@keyframes abAnel{from{transform:translate(-50%,-50%) scale(.15);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#abCarro{position:absolute;left:50%;top:45%;width:600px;height:auto;transform:translate(-50%,-50%) scale(.9);opacity:0;filter:brightness(0)}
+.ativa #abCarro{animation:abCarro 1s cubic-bezier(.2,.8,.2,1) 1.7s both}
+@keyframes abCarro{from{opacity:0;transform:translate(-50%,-50%) scale(.86);filter:brightness(0)}to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:brightness(1)}}
+.ab-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.85),rgba(var(--ac),.35) 35%,transparent 70%);opacity:0;pointer-events:none}
+.ativa .ab-flash{animation:abFlash .6s ease-out 1.68s both}
+@keyframes abFlash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.ab-marca{position:absolute;left:34px;top:28px;display:flex;flex-direction:column;gap:3px;opacity:0;font-family:var(--disp)}
+.ab-marca b{font-size:18px;letter-spacing:5px}.ab-marca span{font:600 12px Inter,sans-serif;color:var(--agua);letter-spacing:1px}
+.ab-info{position:absolute;right:34px;top:30px;font-family:var(--disp);font-size:18px;font-weight:600;color:var(--medio);opacity:0}
+.ativa :is(.ab-marca,.ab-info){animation:abFade .8s ease-out .4s both}
+.ab-ola{position:absolute;left:0;right:0;top:9%;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0}
+.ab-ola b{font-family:var(--disp);font-size:48px;font-weight:700;letter-spacing:1px;text-shadow:0 0 30px rgba(var(--ac),.45)}
+.ab-ola span{font-size:20px;color:var(--medio);letter-spacing:4px;text-transform:uppercase}
+.ativa .ab-ola{animation:abSobe .9s cubic-bezier(.2,.8,.2,1) 2.3s both}
+@keyframes abSobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.ab-frase{position:absolute;left:0;right:0;top:80%;display:flex;align-items:center;justify-content:center;gap:18px;opacity:0}
+.ab-frase span{font-family:var(--disp);font-size:26px;font-weight:600;color:var(--agua);letter-spacing:2px;text-shadow:0 0 20px rgba(var(--ac),.5)}
+.ab-frase i{display:block;width:70px;height:2px;background:linear-gradient(90deg,transparent,var(--agua))}
+.ab-frase i:last-child{transform:scaleX(-1)}
+.ativa .ab-frase{animation:abSobe .9s cubic-bezier(.2,.8,.2,1) 4.6s both}
+.bloco-abertura .segmentos button{padding:0 8px;font-size:12px}

@@ -28,8 +28,7 @@
       },
       tocarMusica: function (i) { setTimeout(function () { aoMidia({ titulo: bib[i].t, artista: bib[i].a, app: 'Minhas músicas', tocando: true, pos: 0, dur: bib[i].d, proprio: true, id: bib[i].id }); }, 50); },
       tocadorAcao: function () {},
-      ouvir: function () { setTimeout(function () { aoVozEstado('ouvindo'); }, 100); setTimeout(function () { aoVozParcial('abre o'); }, 900); setTimeout(function () { aoVozFinal('abre o waze'); }, 1800); },
-      pararDeOuvir: function () {}, falar: function () {}, vozEstado: function () { return 'pronto'; },
+      falar: function () {}, pararFala: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
     };
@@ -41,7 +40,7 @@
   var MODELOS = { jetta: 'frames', astra: 'frames_astra', fusca: 'frames_fusca' };
   var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
-    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'esportivo', anim: '1' };
+    logo1: 'LUNA', logo2: '@silver_mk5.br', som: 'velocidade', anim: '1', voz: '1', nome: 'Gustavo', frase: 'Vamos iniciar o trajeto' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
   function salvar(k, v) { Adak.salvar(k, String(v)); }
 
@@ -235,6 +234,10 @@
     chave('chBrilho', 'brilho', aplicarTema);
     chave('chPiso', 'piso', aplicarTema);
     chave('chAnim', 'anim');
+    chave('chVoz', 'voz');
+    [['inNome', 'nome'], ['inFrase', 'frase']].forEach(function (p) {
+      var inp = $(p[0]); inp.addEventListener('input', function () { salvar(p[1], inp.value); });
+    });
   }
   function atualizarTemaUI() {
     var sel = function (q, attr, v) { document.querySelectorAll(q).forEach(function (b) { b.classList.toggle('sel', b.dataset[attr] === v); }); };
@@ -250,6 +253,8 @@
     var i1 = $('inLogo1'), i2 = $('inLogo2');
     if (document.activeElement !== i1) i1.value = pref('logo1');
     if (document.activeElement !== i2) i2.value = pref('logo2');
+    if (document.activeElement !== $('inNome')) $('inNome').value = pref('nome');
+    if (document.activeElement !== $('inFrase')) $('inFrase').value = pref('frase');
     previaCarro();
   }
   function previaCarro() {
@@ -709,10 +714,9 @@
     else if (d.modelo) { salvar('modelo', d.modelo); aplicarTema(); }
     else if (d.som !== undefined && b.parentNode.id === 'segSom') { salvar('som', d.som); atualizarTemaUI(); tocarSom(d.som); }
     else if (d.acao === 'testarAbertura') { abertura(true); }
-    else if (d.acao === 'voz') { iniciarVoz(); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['som', 'anim', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['som', 'anim', 'voz', 'nome', 'frase', 'modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
       aplicarTema();
     }
@@ -722,132 +726,74 @@
   montarTemaUI();
   aplicarTema();
 
-  // ================================================================ abertura (som + animação)
-  var somAtual = null;
+  // ================================================================ abertura (≈9 s: luz, carro girando 360°, boas-vindas)
+  var somAtual = null, abTimers = [];
   function tocarSom(nome) {
     try { if (somAtual) somAtual.pause(); } catch (e) {}
-    if (!nome) return;
-    try { somAtual = new Audio('sons/' + nome + '.ogg'); somAtual.volume = 0.85; var p = somAtual.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    somAtual = null;
+    if (!nome) return null;
+    try { somAtual = new Audio('sons/' + nome + '.ogg'); somAtual.volume = 0.9; var p = somAtual.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    return somAtual;
+  }
+  function volumeTrilha(v, ms) {
+    var a = somAtual; if (!a) return;
+    var de = a.volume, t0 = performance.now();
+    (function passo(t) { var f = Math.min(1, (t - t0) / ms); try { a.volume = de + (v - de) * f; } catch (e) {} if (f < 1) requestAnimationFrame(passo); })(t0);
+  }
+  var abGiro = null;
+  function girarAbertura(cv, inicio, dur) {
+    var t0 = performance.now() + inicio;
+    function passo(t) {
+      if (!$('abertura').classList.contains('ativa')) return;
+      var qs = Pintura.quadros;
+      if (t >= t0 && qs && qs.length) {
+        var f = Math.min(1, (t - t0) / dur), e = f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2; // ease in-out
+        var k = Math.round(8 + e * qs.length) % qs.length, q = qs[k];
+        if (q && q.complete && q.naturalWidth) {
+          if (cv.width !== q.naturalWidth) { cv.width = q.naturalWidth; cv.height = q.naturalHeight; }
+          Pintura.desenhar(cv.getContext('2d'), q, k, cv.width, cv.height);
+        }
+        if (f >= 1) return;
+      } else if (qs && qs[8] && qs[8].complete && qs[8].naturalWidth && !cv.dataset.pronto) {
+        cv.dataset.pronto = '1'; cv.width = qs[8].naturalWidth; cv.height = qs[8].naturalHeight;
+        Pintura.desenhar(cv.getContext('2d'), qs[8], 8, cv.width, cv.height);
+      }
+      abGiro = requestAnimationFrame(passo);
+    }
+    cancelAnimationFrame(abGiro); abGiro = requestAnimationFrame(passo);
+  }
+  function fecharAbertura() {
+    abTimers.forEach(clearTimeout); abTimers = [];
+    var el = $('abertura');
+    el.classList.add('saindo');
+    volumeTrilha(0, 700);
+    setTimeout(function () { el.classList.remove('ativa', 'saindo'); try { if (somAtual) somAtual.pause(); } catch (e) {} }, 800);
+    try { Adak.pararFala(); } catch (e) {}
   }
   window.abertura = function (forcar) {
-    var anim = pref('anim') === '1', som = pref('som');
-    if (som) tocarSom(som);
-    if (!anim && !forcar) return;
+    var anim = pref('anim') === '1', som = pref('som'), voz = pref('voz') === '1';
+    var nome = pref('nome').trim(), frase = pref('frase').trim();
+    if (!anim && !forcar) { tocarSom(som); if (voz) setTimeout(function () { Adak.falar((nome ? 'Olá, ' + nome + '. ' : 'Olá. ') + 'Seja bem-vindo. ' + frase); }, 600); return; }
     var el = $('abertura');
+    abTimers.forEach(clearTimeout); abTimers = [];
     $('abNome1').textContent = pref('logo1'); $('abNome2').textContent = pref('logo2');
-    var cv = $('abCarro'), q = Pintura.quadros && Pintura.quadros[8];
-    function pintar() {
-      q = Pintura.quadros && Pintura.quadros[8];
-      if (!q || !q.complete || !q.naturalWidth) { setTimeout(pintar, 120); return; }
-      cv.width = q.naturalWidth; cv.height = q.naturalHeight;
-      Pintura.desenhar(cv.getContext('2d'), q, 8, cv.width, cv.height);
+    $('abOla').textContent = nome ? 'Olá, ' + nome : 'Olá';
+    $('abFrase').textContent = frase || 'Boa viagem';
+    var d = new Date(), tmp = $('tTemp').textContent;
+    $('abInfo').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + (tmp.indexOf('--') < 0 ? '  ·  ' + tmp : '');
+    var cv = $('abCarro'); delete cv.dataset.pronto;
+    cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+    el.classList.remove('ativa', 'saindo'); void el.offsetWidth; el.classList.add('ativa');
+    girarAbertura(cv, 1700, 4600);   // uma volta completa depois do "drop"
+    tocarSom(som);
+    if (voz) {
+      abTimers.push(setTimeout(function () { volumeTrilha(0.32, 400); Adak.falar((nome ? 'Olá, ' + nome + '. ' : 'Olá. ') + 'Seja bem-vindo. ' + frase); }, 2200));
+      abTimers.push(setTimeout(function () { volumeTrilha(0.9, 900); }, 6800));
     }
-    pintar();
-    el.classList.remove('ativa'); void el.offsetWidth; el.classList.add('ativa');
-    clearTimeout(window.__abT);
-    window.__abT = setTimeout(function () { el.classList.remove('ativa'); }, 3700);
+    abTimers.push(setTimeout(fecharAbertura, 8600));
   };
-  $('abertura').addEventListener('click', function () { this.classList.remove('ativa'); });
+  $('abertura').addEventListener('click', fecharAbertura);
   if (!PREVIA) abertura();
-
-  // ================================================================ assistente de voz (offline)
-  var vozAtiva = false, vozT = null;
-  function semAcento(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function abrirVoz(estado) { vozAtiva = true; var v = $('voz'); v.classList.add('ativa'); v.classList.toggle('ouvindo', estado === 'ouvindo'); v.classList.toggle('pensando', estado !== 'ouvindo'); }
-  function fecharVoz(depois) { clearTimeout(vozT); vozT = setTimeout(function () { vozAtiva = false; $('voz').classList.remove('ativa', 'ouvindo', 'pensando'); }, depois || 0); }
-  function iniciarVoz() {
-    $('vozOuvido').textContent = ''; $('vozResposta').textContent = '';
-    abrirVoz('pensando');
-    Adak.ouvir();
-  }
-  $('voz').addEventListener('click', function () { Adak.pararDeOuvir(); fecharVoz(0); });
-  window.aoVozEstado = function (e) {
-    if (e === 'ouvindo') { abrirVoz('ouvindo'); $('vozOuvido').textContent = 'Ouvindo…'; }
-    else if (e === 'carregando') { if (vozAtiva) $('vozResposta').textContent = 'Preparando a voz, só um instante…'; setTimeout(function () { if (vozAtiva) Adak.ouvir(); }, 2500); }
-    else if (e === 'pronto') { /* modelo carregado */ }
-    else if (e.indexOf('erro') === 0 && vozAtiva) { $('vozResposta').textContent = 'Não consegui usar o microfone.'; fecharVoz(2500); }
-  };
-  window.aoVozParcial = function (t) { if (vozAtiva) $('vozOuvido').textContent = t; };
-  window.aoVozFinal = function (t) {
-    if (!vozAtiva) return;
-    $('voz').classList.remove('ouvindo');
-    if (!t) { $('vozOuvido').textContent = ''; responder('Não ouvi nada.'); return; }
-    $('vozOuvido').textContent = t.charAt(0).toUpperCase() + t.slice(1);
-    responder(executarComando(t));
-  };
-  window.__comando = function (t) { return executarComando(t); };
-  function responder(txt) { $('vozResposta').textContent = txt; if (txt) Adak.falar(txt); fecharVoz(2600); }
-
-  function levenshtein(a, b) {
-    var m = a.length, n = b.length, d = [], i, j;
-    for (i = 0; i <= m; i++) d[i] = [i];
-    for (j = 0; j <= n; j++) d[0][j] = j;
-    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[m][n];
-  }
-  function parecido(alvo, nome) {
-    if (!alvo || !nome) return 0;
-    if (nome === alvo) return 1;
-    if (nome.indexOf(alvo) >= 0 || alvo.indexOf(nome) >= 0) return 0.9;
-    return 1 - levenshtein(alvo, nome) / Math.max(alvo.length, nome.length);
-  }
-  var ATALHOS_VOZ = [
-    ['waze', ['waze', 'ueize', 'weize']], ['maps', ['maps', 'mapa', 'mapas', 'google maps', 'gps']], ['spotify', ['spotify', 'spotfai', 'espotifai']],
-    ['youtube', ['youtube', 'iutubi']], ['radio', ['radio', 'fm']], ['btmusic', ['bluetooth', 'musica bluetooth', 'musica bt']],
-    ['carplay', ['carplay', 'car play', 'android auto', 'espelhamento']], ['camera', ['camera', 'camera de re']],
-    ['eq', ['equalizador']], ['bluetooth', ['telefone', 'ligacao', 'discador']], ['settings', ['configuracoes', 'ajustes do sistema']]
-  ];
-  var NOMES_FALA = { waze: 'o Waze', maps: 'o Maps', spotify: 'o Spotify', youtube: 'o YouTube', radio: 'o rádio', btmusic: 'a música Bluetooth',
-    carplay: 'o CarPlay', camera: 'a câmera', eq: 'o equalizador', bluetooth: 'o telefone', settings: 'as configurações' };
-  function abrirPorNome(alvo) {
-    var melhor = null, nota = 0;
-    ATALHOS_VOZ.forEach(function (a) { a[1].forEach(function (n) { var p = parecido(alvo, n); if (p > nota) { nota = p; melhor = { atalho: a[0] }; } }); });
-    var apps = []; try { apps = JSON.parse(Adak.nomesApps()); } catch (e) {}
-    apps.forEach(function (ap) { var p = parecido(alvo, semAcento(ap.nome)); if (p > nota) { nota = p; melhor = { pacote: ap.pacote, nome: ap.nome }; } });
-    if (!melhor || nota < 0.6) return 'Não encontrei esse app.';
-    if (melhor.atalho) { Adak.abrir(melhor.atalho); return 'Abrindo ' + NOMES_FALA[melhor.atalho] + '.'; }
-    Adak.abrirApp(melhor.pacote); return 'Abrindo ' + melhor.nome + '.';
-  }
-  function tocarPorBusca(q) {
-    if (!bib.length) carregarBiblioteca(true);
-    var melhor = -1, nota = 0;
-    bib.forEach(function (f, i) {
-      var p = Math.max(parecido(q, semAcento(f.t)), parecido(q, semAcento(f.a)) * 0.95, parecido(q, semAcento(f.al)) * 0.9);
-      if (p > nota) { nota = p; melhor = i; }
-    });
-    if (melhor < 0 || nota < 0.6) return null;
-    Adak.tocarMusica(melhor, false);
-    return 'Tocando ' + bib[melhor].t + '.';
-  }
-  function executarComando(bruto) {
-    var t = semAcento(bruto), m;
-    t = t.replace(/^(luna|ei luna|oi luna|por favor) /, '');
-    if (/\b(pausa|pausar|pause|pare|parar|para a musica|silencio)\b/.test(t)) { if (midia.tocando) Adak.midia('play'); return 'Pausado.'; }
-    if (/\b(proxima|pula|pular|avanca|passa)\b/.test(t)) { Adak.midia('proxima'); return 'Próxima.'; }
-    if (/\b(anterior|volta a musica|voltar a musica|musica de antes)\b/.test(t)) { Adak.midia('anterior'); return 'Anterior.'; }
-    if (/\b(aumenta|aumentar|sobe|mais alto)\b/.test(t)) { for (var i = 0; i < 3; i++) Adak.volume('mais'); return ''; }
-    if (/\b(abaixa|abaixar|diminui|diminuir|mais baixo)\b/.test(t)) { for (var k = 0; k < 3; k++) Adak.volume('menos'); return ''; }
-    if (/\b(aleatori[oa]|embaralha)\b/.test(t)) {
-      if (!bib.length) carregarBiblioteca(true);
-      if (!bib.length) return 'Não encontrei músicas no pendrive.';
-      Adak.tocarMusica(Math.floor(Math.random() * bib.length), true); return 'Tocando no aleatório.';
-    }
-    if ((m = t.match(/^(abre|abrir|abra|abri|inicia|iniciar|liga|ligar|entra no|entra na|vai no|vai para o|vai pro) (o |a |no |na )?(.+)$/))) return abrirPorNome(m[3]);
-    if (/\b(tela de espera|modo espera|descansar|dormir)\b/.test(t)) { fecharVoz(0); entrarEspera(); return ''; }
-    if (/\b(tela inicial|inicio|home)\b/.test(t)) { irPara('home'); return ''; }
-    if (/\b(minhas musicas|biblioteca)\b/.test(t)) { irPara('midia'); return ''; }
-    if (/\b(que horas|horas sao)\b/.test(t)) { var d = new Date(); return 'São ' + d.getHours() + ' e ' + ('0' + d.getMinutes()).slice(-2) + '.'; }
-    if (/\bvelocidade\b/.test(t)) return 'Você está a ' + Math.round(velMostrada) + ' quilômetros por hora.';
-    if (/\b(temperatura|clima|tempo la fora)\b/.test(t)) { var tt = $('tTemp').textContent; return tt.indexOf('--') >= 0 ? 'Ainda não tenho a temperatura.' : 'Está fazendo ' + tt.replace('°', ' graus') + ' lá fora.'; }
-    if ((m = t.match(/^(toca|tocar|toque|coloca|colocar|bota|botar|play)( (a|o|uma|um))?( musica| som)?( de| do| da)? ?(.*)$/))) {
-      var q = (m[6] || '').trim();
-      if (!q || q === 'musica' || q === 'som') { Adak.midia('play'); return 'Tocando.'; }
-      if (/^(spotify|radio|bluetooth)$/.test(q)) return abrirPorNome(q);
-      return tocarPorBusca(q) || 'Não achei essa música no pendrive.';
-    }
-    if (/\b(continua|continuar|volta a tocar|retoma)\b/.test(t)) { if (!midia.tocando) Adak.midia('play'); return 'Tocando.'; }
-    return 'Não entendi. Tente “toca música”, “próxima” ou “abre o Waze”.';
-  }
 
   // ================================================================ prévia no navegador: dados de exemplo
   if (PREVIA) {

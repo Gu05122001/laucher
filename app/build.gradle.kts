@@ -46,9 +46,3 @@ android {
     }
 
 }
-
-dependencies {
-    // Reconhecimento de voz offline (modelo de português em assets/model-pt, baixado no build)
-    implementation("com.alphacephei:vosk-android:0.3.47@aar")
-    implementation("net.java.dev.jna:jna:5.13.0@aar")
-}
