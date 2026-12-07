@@ -23,7 +23,7 @@
       manterTela: function () {},
       iconeApp: function () { return ''; },
       escolherTrilha: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
-      falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, audioSaudacao: function () { return ''; }, vozPronta: function () { return false; }, musicaTocando: function () { return false; }, configurarVoz: function () {},
+      falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, tocarSaudacao: function () { return false; }, vozPronta: function () { return false; }, musicaTocando: function () { return false; }, configurarVoz: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
     };
@@ -912,24 +912,15 @@
     volumeTrilha(0, 700);
     setTimeout(function () { el.classList.remove('ativa', 'saindo'); try { if (somAtual) somAtual.pause(); } catch (e) {} }, 800);
     try { Adak.pararFala(); } catch (e) {}
-    try { if (vozAudio) vozAudio.pause(); } catch (e) {}
   }
   function textoSaudacao() {
     var nome = pref('nome').trim(), frase = pref('frase').trim();
     return (nome ? 'Olá, ' + nome + '. ' : 'Olá. ') + 'Seja bem-vindo. ' + frase;
   }
-  var vozAudio = null;
   // fala na hora certa: usa a gravação guardada da voz; se ainda não houver, só fala se a voz já estiver pronta
+  // a voz toca pelo Android: gravação guardada se houver, senão fala ao vivo (se a voz já carregou)
   function falarSaudacao() {
-    var t = textoSaudacao(), url = '';
-    try { url = Adak.audioSaudacao(t); } catch (e) {}
-    if (url) {
-      try { vozAudio = new Audio(url); vozAudio.volume = 1; var p = vozAudio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-      return true;
-    }
-    var pronta = false; try { pronta = Adak.vozPronta(); } catch (e) {}
-    if (pronta) { Adak.falar(t); return true; }
-    return false;
+    try { return Adak.tocarSaudacao(textoSaudacao()); } catch (e) { return false; }
   }
   window.prepararAbertura = function () {
     if (pref('anim') !== '1') return;

@@ -401,6 +401,42 @@ class MainActivity : Activity() {
         try { tts?.synthesizeToFile(t, android.os.Bundle(), tmp, "gravar") } catch (e: Exception) {}
     }
 
+    private var playerSaudacao: android.media.MediaPlayer? = null
+
+    /** Toca a saudação gravada pelo próprio Android (não pelo navegador interno). Se falhar, fala ao vivo. */
+    private fun tocarSaudacao(t: String): Boolean {
+        if (saudacaoPronta(t)) {
+            try {
+                playerSaudacao?.release()
+                playerSaudacao = android.media.MediaPlayer().apply {
+                    setAudioAttributes(android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    setDataSource(arquivoSaudacao.absolutePath)
+                    setVolume(1f, 1f)
+                    setOnCompletionListener { it.release(); if (playerSaudacao === it) playerSaudacao = null }
+                    setOnErrorListener { mp, _, _ ->
+                        mp.release(); playerSaudacao = null
+                        arquivoSaudacao.delete(); falarAoVivo(t); true
+                    }
+                    prepare(); start()
+                }
+                return true
+            } catch (e: Exception) {
+                arquivoSaudacao.delete()
+            }
+        }
+        return falarAoVivo(t)
+    }
+
+    private fun falarAoVivo(t: String): Boolean {
+        if (!ttsPronto) { falar(t); return false }
+        val r = try { tts?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "boasvindas") } catch (e: Exception) { null }
+        if (r != android.speech.tts.TextToSpeech.SUCCESS) { reiniciarTts(); textoParaGravar = t; return false }
+        main.postDelayed({ gravarSaudacao(t) }, 6000)
+        return true
+    }
+
     private fun falar(t: String) {
         // se a voz ainda não carregou, não fala atrasado no meio da música: só prepara para a próxima vez
         if (!ttsPronto) { textoParaGravar = t; if (estadoVoz != "") reiniciarTts() else iniciarTts(); return }
@@ -792,6 +828,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun falar(texto: String) = main.post { this@MainActivity.falar(texto) }
         @JavascriptInterface fun estadoVoz(): String = this@MainActivity.estadoVoz
         @JavascriptInterface fun vozPronta(): Boolean = ttsPronto
+        @JavascriptInterface fun tocarSaudacao(texto: String): Boolean {
+            val pronta = saudacaoPronta(texto) || ttsPronto
+            main.post { this@MainActivity.tocarSaudacao(texto) }
+            return pronta
+        }
         @JavascriptInterface fun musicaTocando(): Boolean =
             (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
         @JavascriptInterface fun audioSaudacao(texto: String): String {
@@ -800,7 +841,11 @@ class MainActivity : Activity() {
             return ""
         }
         @JavascriptInterface fun configurarVoz() = main.post { this@MainActivity.configurarVoz() }
-        @JavascriptInterface fun pararFala() = main.post { try { tts?.stop() } catch (e: Exception) {} }
+        @JavascriptInterface fun pararFala() = main.post {
+            try { tts?.stop() } catch (e: Exception) {}
+            try { playerSaudacao?.release() } catch (e: Exception) {}
+            playerSaudacao = null
+        }
         @JavascriptInterface fun nomesApps(): String {
             val arr = JSONArray()
             for (r in appsInstalados()) arr.put(JSONObject().put("nome", r.loadLabel(packageManager).toString()).put("pacote", r.activityInfo.packageName))
