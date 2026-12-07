@@ -56,6 +56,13 @@ import kotlin.math.max
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private lateinit var capa: android.view.View
+    private fun mostrarCapa() { capa.animate().cancel(); capa.alpha = 1f; capa.visibility = android.view.View.VISIBLE }
+    private fun esconderCapa() {
+        if (capa.visibility != android.view.View.VISIBLE) return
+        capa.animate().cancel()
+        capa.animate().alpha(0f).setDuration(180).withEndAction { capa.visibility = android.view.View.GONE }.start()
+    }
     private val main = Handler(Looper.getMainLooper())
     private val atalhosPrefs by lazy { getSharedPreferences("atalhos", Context.MODE_PRIVATE) }
     private val uiPrefs by lazy { getSharedPreferences("ui", Context.MODE_PRIVATE) }
@@ -110,7 +117,16 @@ class MainActivity : Activity() {
             addJavascriptInterface(Ponte(), "Adak")
             loadUrl("file:///android_asset/www/index.html")
         }
-        setContentView(web)
+        // capa preta nativa por cima de tudo: cobre a tela até a abertura estar desenhada
+        capa = android.view.View(this).apply { setBackgroundColor(Color.BLACK); isClickable = true }
+        setContentView(android.widget.FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
+            addView(capa, android.widget.FrameLayout.LayoutParams(-1, -1))
+        })
+        main.postDelayed({ esconderCapa() }, 5000)
+        // ao ligar a tela, o Android mostraria a última "foto" do launcher; assim ele usa o fundo preto
+        if (Build.VERSION.SDK_INT >= 33) try { setRecentsScreenshotEnabled(false) } catch (e: Exception) {}
         pedirLocalizacaoSeNecessario()
         main.postDelayed(relogioMidia, 1000)
         MidiaListener.aoMudar = { main.post { usarSessaoDaNotificacao(); enviarMidia() } }
@@ -535,10 +551,15 @@ class MainActivity : Activity() {
     private val ouvinteTela = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             when (i?.action) {
-                Intent.ACTION_SCREEN_OFF -> { telaApagouEm = System.currentTimeMillis(); js("prepararAbertura", "null") }
-                Intent.ACTION_SCREEN_ON ->
-                    if (telaApagouEm > 0 && System.currentTimeMillis() - telaApagouEm > 120_000) main.postDelayed({ js("abertura", "null") }, 1500)
-                    else js("cancelarAbertura", "null")
+                Intent.ACTION_SCREEN_OFF -> { telaApagouEm = System.currentTimeMillis(); mostrarCapa(); js("prepararAbertura", "null") }
+                Intent.ACTION_SCREEN_ON -> {
+                    mostrarCapa()
+                    if (telaApagouEm > 0 && System.currentTimeMillis() - telaApagouEm > 120_000) {
+                        js("prepararAbertura", "null")
+                        main.postDelayed({ js("abertura", "null") }, 1500)
+                    } else js("cancelarAbertura", "null")
+                    main.postDelayed({ esconderCapa() }, 4000)   // garantia, caso a página não avise
+                }
             }
         }
     }
@@ -915,6 +936,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun falar(texto: String) = main.post { this@MainActivity.falar(texto) }
         @JavascriptInterface fun estadoVoz(): String = this@MainActivity.estadoVoz
         @JavascriptInterface fun vozPronta(): Boolean = ttsPronto
+        @JavascriptInterface fun telaPronta() = main.postDelayed({ esconderCapa() }, 120)
         @JavascriptInterface fun tocarSaudacao(texto: String): Boolean {
             val pronta = saudacaoPronta(texto) || ttsPronto
             main.post { this@MainActivity.tocarSaudacao(texto) }

@@ -23,7 +23,7 @@
       manterTela: function () {},
       iconeApp: function () { return ''; },
       escolherTrilha: function () {}, tocarTrilha: function () {}, pararTrilha: function () {}, volumeTrilha: function () {}, listarAudios: function () { return JSON.stringify([{ nome: 'Tokyo Drift', caminho: '/x.mp3', pasta: 'Mídias/Músicas' }]); }, usarAudio: function () {}, trilhaPersonalizada: function () { return ''; }, nomeTrilha: function () { return ''; },
-      falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, tocarSaudacao: function () { return false; }, vozPronta: function () { return false; }, musicaTocando: function () { return false; }, configurarVoz: function () {},
+      falar: function () {}, pararFala: function () {}, estadoVoz: function () { return 'ok'; }, tocarSaudacao: function () { return false; }, telaPronta: function () {}, vozPronta: function () { return false; }, musicaTocando: function () { return false; }, configurarVoz: function () {},
       nomesApps: function () { return JSON.stringify([{ nome: 'Waze', pacote: 'com.waze' }, { nome: 'Spotify', pacote: 'com.spotify.music' }]); },
       diagnosticoMidia: function () { return JSON.stringify({ acesso: true, sessoes: [], fonte: '', appFonte: '', musicaAtiva: false }); }
     };
@@ -950,12 +950,16 @@
   function falarSaudacao() {
     try { return Adak.tocarSaudacao(textoSaudacao()); } catch (e) { return false; }
   }
+  function avisarTelaPronta() {
+    requestAnimationFrame(function () { requestAnimationFrame(function () { try { Adak.telaPronta(); } catch (e) {} }); });
+  }
   window.prepararAbertura = function () {
-    if (pref('anim') !== '1') return;
+    if (pref('anim') !== '1') { avisarTelaPronta(); return; }
     var el = $('abertura'); abTimers.forEach(clearTimeout); abTimers = [];
     el.classList.remove('ativa', 'saindo'); el.classList.add('preparando');
+    avisarTelaPronta();
   };
-  window.cancelarAbertura = function () { if (!$('abertura').classList.contains('ativa')) $('abertura').classList.remove('preparando'); };
+  window.cancelarAbertura = function () { if (!$('abertura').classList.contains('ativa')) $('abertura').classList.remove('preparando'); avisarTelaPronta(); };
   window.abertura = function (forcar) {
     var anim = pref('anim') === '1', som = pref('som'), voz = pref('voz') === '1';
     var nome = pref('nome').trim(), frase = pref('frase').trim();
@@ -989,6 +993,7 @@
   };
   $('abertura').addEventListener('click', fecharAbertura);
   if (!PREVIA) {
+    avisarTelaPronta();   // a capa preta do Android sai só depois que a tela preta da abertura já está desenhada
     if (pref('anim') !== '1') { $('abertura').classList.remove('preparando'); setTimeout(abertura, 1500); }
     else {
       var inicioBoot = Date.now();
