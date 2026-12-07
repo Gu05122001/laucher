@@ -313,3 +313,6 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;z-index:1}
   background:radial-gradient(circle at 35% 30%,rgb(var(--ac2)),var(--agua) 60%,rgb(var(--ac3)));box-shadow:0 0 22px rgba(var(--ac),.4)}
 .app-tema .ico-tema i{width:30px;height:30px}
 .app-tema span:last-child{color:var(--texto)}
+.nota-pintura{display:none;margin:0;font-size:13px;color:var(--suave)}
+.sem-pintura .nota-pintura{display:block}
+.sem-pintura :is(#amCarro,#matizCarro){display:none}

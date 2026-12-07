@@ -51,7 +51,7 @@
               <b id="tVel">0</b><span>km/h</span>
             </div>
           </div>
-          <div class="palco" id="palco" role="img" aria-label="Seu Jetta em 3D">
+          <div class="palco" id="palco" role="img" aria-label="Seu carro em 3D">
             <div class="luz"></div>
             <div class="piso"></div>
             <div class="sombra-chao"></div>
@@ -208,8 +208,13 @@
           <input type="range" class="matiz" id="matizAcento" min="0" max="360" step="1" aria-label="Ajuste fino da cor de destaque">
         </div>
         <div class="cartao bloco bloco-carro">
-          <h2>Pintura do carro</h2>
+          <div class="linha"><h2>Carro</h2>
+            <div class="segmentos" id="segModelo">
+              <button data-modelo="jetta">Jetta MK5</button><button data-modelo="astra">Astra</button>
+            </div>
+          </div>
           <canvas id="previaCarro" width="380" height="164"></canvas>
+          <p class="nota-pintura">Pintura original do modelo</p>
           <div class="amostras" id="amCarro"></div>
           <input type="range" class="matiz" id="matizCarro" min="0" max="360" step="1" aria-label="Ajuste fino da cor do carro">
         </div>

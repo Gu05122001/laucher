@@ -27,7 +27,8 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ================================================================ preferências
-  var PADRAO = { papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
+  var MODELOS = { jetta: 'frames', astra: 'frames_astra' };
+  var PADRAO = { modelo: 'jetta', papel: 'estudio', espera: '0', dados: '1', giro: '1', veloEspera: '1',
     acento: '#2EE6C8', fundo: 'preto', carro: '', estilo: 'vidro', cantos: 'redondos', grao: '1', brilho: '1', piso: '1',
     logo1: 'LUNA', logo2: '@silver_mk5.br' };
   function pref(k) { var v = Adak.ler(k); return v === '' || v == null ? PADRAO[k] : v; }
@@ -172,7 +173,11 @@
     $('logo1').textContent = pref('logo1');
     $('logo2').textContent = pref('logo2');
     ajustarLogo();
-    Pintura.definir(pref('carro'));
+    var modelo = MODELOS[pref('modelo')] ? pref('modelo') : 'jetta';
+    if (Pintura.carregarModelo) Pintura.carregarModelo(MODELOS[modelo]);
+    Pintura.definir(modelo === 'jetta' ? pref('carro') : '');
+    var bc = document.querySelector('.bloco-carro');
+    if (bc) bc.classList.toggle('sem-pintura', modelo !== 'jetta');
     atualizarTemaUI();
   }
   function ajustarLogo() {
@@ -219,6 +224,7 @@
     sel('#amCarro .amostra', 'carro', pref('carro'));
     sel('#amFundo .fundo-op', 'fundo', pref('fundo'));
     sel('#segEstilo button', 'estilo', pref('estilo'));
+    sel('#segModelo button', 'modelo', pref('modelo'));
     sel('#segCantos button', 'cantos', pref('cantos'));
     $('matizAcento').value = hexHue(pref('acento'));
     if (pref('carro')) $('matizCarro').value = hexHue(pref('carro'));
@@ -229,6 +235,8 @@
   }
   function previaCarro() {
     var q = Pintura.quadros && Pintura.quadros[6];
+    var cv0 = $('previaCarro');
+    if (q && q.naturalWidth) { cv0.height = Math.round(cv0.width * q.naturalHeight / q.naturalWidth); }
     var cv = $('previaCarro');
     if (!q || !q.complete || !q.naturalWidth) { setTimeout(previaCarro, 400); return; }
     var c = cv.getContext('2d');
@@ -268,14 +276,24 @@
     var N = 96, quadros = [], prontos = 0, AUTO = 10;
     var cv = $('giro'), ctx = cv.getContext('2d'), palco = $('palco');
     var pos = 0, vel = 0, arrastando = false, ultX = 0, ultT = 0, retomarEm = 0, anterior = -1;
-    for (var i = 0; i < N; i++) {
-      var im = new Image();
-      im.onload = function () {
-        if (prontos++ === 0) { cv.width = this.naturalWidth; cv.height = this.naturalHeight; anterior = -1; }
-      };
-      im.src = 'frames/c' + (i < 10 ? '0' : '') + i + '.webp';
-      quadros.push(im);
+    var pastaAtual = '';
+    function carregarModelo(pasta) {
+      if (pasta === pastaAtual) return;
+      pastaAtual = pasta; prontos = 0; anterior = -1;
+      quadros.length = 0;
+      for (var i = 0; i < N; i++) {
+        var im = new Image();
+        im.onload = function () {
+          if (this.dataset.pasta !== pastaAtual) return;
+          if (prontos++ === 0) { cv.width = this.naturalWidth; cv.height = this.naturalHeight; anterior = -1; Pintura.mudou = true; }
+        };
+        im.dataset.pasta = pasta;
+        im.src = pasta + '/c' + (i < 10 ? '0' : '') + i + '.webp';
+        quadros.push(im);
+      }
     }
+    Pintura.carregarModelo = carregarModelo;
+    carregarModelo(MODELOS[pref('modelo')] || 'frames');
     function desenhar() {
       var k = ((Math.round(pos) % N) + N) % N;
       if (k === anterior && !Pintura.mudou) return;
@@ -563,9 +581,10 @@
     else if (d.carro !== undefined && b.classList.contains('amostra')) { salvar('carro', d.carro); aplicarTema(); }
     else if (d.fundo) { salvar('fundo', d.fundo); aplicarTema(); }
     else if (d.estilo) { salvar('estilo', d.estilo); aplicarTema(); }
+    else if (d.modelo) { salvar('modelo', d.modelo); aplicarTema(); }
     else if (d.cantos) { salvar('cantos', d.cantos); aplicarTema(); }
     else if (d.acao === 'restaurar') {
-      ['acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
+      ['modelo', 'acento', 'fundo', 'carro', 'estilo', 'cantos', 'grao', 'brilho', 'piso', 'logo1', 'logo2'].forEach(function (k) { salvar(k, PADRAO[k]); });
       document.querySelectorAll('.chave').forEach(function (el) { el.dispatchEvent(new Event('sync')); });
       aplicarTema();
     }
