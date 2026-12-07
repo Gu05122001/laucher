@@ -13,6 +13,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        // só processadores ARM (centrais multimídia); deixa o APK bem menor
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Chave fixa: cada APK novo instala por cima do anterior, sem precisar desinstalar.
@@ -42,9 +44,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    androidResources {
-        noCompress += listOf("mdl", "fst", "int", "conf", "mat", "carpa", "ie", "stats", "dubm")
-    }
+
 }
 
 dependencies {
