@@ -194,15 +194,16 @@
    ===================================================================== */
 #app.lay-wangan{--bg:8,8,9;--s1:17,17,19;--r1:8,8,9;--ac:226,30,44;--tinta:#fff;
   --texto:#F3F3EF;--medio:#A9A9A6;--suave:#66666A;--linha:rgba(255,255,255,.09);--fn:"Barlow Condensed",sans-serif;--raio:2px;--gw:560px}
-#app.lay-wangan #home.ativa{grid-template-columns:330px 1fr;grid-template-rows:62px 1fr 104px 72px;
-  grid-template-areas:"hb hb" "ve pa" "pl cp" "dk dk"}
+#app.lay-wangan #home.ativa{grid-template-columns:330px 1fr;grid-template-rows:62px 1fr auto 96px 72px;
+  grid-template-areas:"hb hb" "ve pa" "ch pa" "pl cp" "dk dk"}
 #app.lay-wangan #home :is(h1,.rapidos){display:none}
 #app.lay-wangan #home .h-barra{display:flex}
 #app.lay-wangan #home .velo{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding-left:6px}
-#app.lay-wangan .velo b{font:italic 800 150px/0.85 var(--fn);letter-spacing:-4px}
+#app.lay-wangan .velo b{font:italic 800 132px/0.85 var(--fn);letter-spacing:-4px}
 #app.lay-wangan .velo span{font:italic 600 22px var(--fn);letter-spacing:4px;color:var(--agua);text-transform:uppercase}
-#app.lay-wangan #home .velo::before{content:"";position:absolute;left:-16px;top:18%;width:8px;height:64%;background:var(--agua);transform:skewX(-18deg)}
-#app.lay-wangan #home .chips{grid-area:ve;align-self:end;justify-self:start;padding:0 0 10px 6px}
+#app.lay-wangan #home .velo{padding-left:26px;overflow:hidden}
+#app.lay-wangan #home .velo::before{content:"";position:absolute;left:6px;top:50%;width:7px;height:120px;margin-top:-66px;background:var(--agua);transform:skewX(-18deg)}
+#app.lay-wangan #home .chips{align-self:start;justify-self:start;padding:0 0 8px 26px;gap:14px}
 #app.lay-wangan .chip{border-radius:0;background:none;border:none;border-left:2px solid var(--agua);height:24px;padding:0 10px}
 #app.lay-wangan .chip b{font:italic 600 20px var(--fn)}
 #app.lay-wangan .chip i{display:none}
@@ -524,3 +525,19 @@
 #espera[data-veu="3"] .espera-veu::after{content:"";position:absolute;inset:0;
   background:linear-gradient(90deg,rgba(2,3,4,.82) 0%,rgba(2,3,4,.35) 42%,rgba(2,3,4,0) 65%),linear-gradient(0deg,rgba(2,3,4,.85) 0%,rgba(2,3,4,0) 38%)}
 .estado-voz{font-style:normal;font-size:12px;color:var(--suave);margin-left:4px}
+
+
+/* =====================================================================
+   Preferências: nada passa da borda do cartão
+   ===================================================================== */
+.ajustes{align-items:start}
+.ajustes .linha{flex-wrap:wrap;row-gap:8px}
+.ajustes .linha>span{flex:1 1 180px;min-width:0}
+.ajustes .segmentos{flex-wrap:wrap;max-width:100%}
+.ajustes .estado{flex-shrink:0}
+#app.lay .chave{background:rgba(127,127,127,.28);border:1px solid var(--linha)}
+#app.lay .chave span{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#app.lay .chave[aria-checked=true]{background:var(--agua)}
+#app.lay .chave[aria-checked=true] span{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#app.lay .estado.ok{color:#1E9E4A;border-color:rgba(30,158,74,.4)}
+.ajustes .linha>span{white-space:normal;display:flex;align-items:center;gap:8px}
