@@ -112,6 +112,7 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         pedirLocalizacaoSeNecessario()
+        main.postDelayed(relogioTocador, 1000)
     }
 
     override fun onResume() {
@@ -124,6 +125,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         pararGps()
         desconectarMidia()
+        tocador.liberar()
         super.onDestroy()
     }
 
@@ -181,6 +183,10 @@ class MainActivity : Activity() {
             return
         }
         val a = atalhos[chave] ?: return
+        if (chave in setOf("btmusic", "usb", "spotify", "radio")) {
+            uiPrefs.edit().putString("fonteMidia", chave).apply()
+            if (tocador.tocando) tocador.pausar()
+        }
         atalhosPrefs.getString(chave, null)?.let { if (instalado(it) && abrirPacote(it)) return }
         a.pacotes.firstOrNull { instalado(it) }?.let { if (abrirPacote(it)) return }
         val todos = appsInstalados()
@@ -226,6 +232,12 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < 23 ||
             checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private fun permissaoMusicas() =
+        if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_AUDIO" else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    private fun temPermissaoMusicas() =
+        Build.VERSION.SDK_INT < 23 || checkSelfPermission(permissaoMusicas()) == PackageManager.PERMISSION_GRANTED
+
     private fun pedirLocalizacaoSeNecessario() {
         if (!temLocalizacao() && Build.VERSION.SDK_INT >= 23) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -236,6 +248,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 1) iniciarGps()
+        if (code == 2) { tocador.carregarBiblioteca(); js("aoBiblioteca", "null") }
     }
 
     // Os quatro métodos são implementados: no Android < 11 eles não têm padrão.
@@ -317,6 +330,10 @@ class MainActivity : Activity() {
     private var capaId = -1
     private var capaB64 = ""
     private var midiaConectada = false
+    val tocador by lazy { Tocador(this) { main.post { enviarMidia() } } }
+    private val relogioTocador = object : Runnable {
+        override fun run() { if (tocador.tocando) enviarMidia(); main.postDelayed(this, 1000) }
+    }
 
     private fun temAcessoMidia(): Boolean {
         val lista = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
@@ -358,7 +375,8 @@ class MainActivity : Activity() {
         midiaConectada = false
     }
 
-    private fun escolherSessao(lista: List<MediaController>) {
+    private fun escolherSessao(todas: List<MediaController>) {
+        val lista = todas.filter { it.packageName != packageName }
         val tocando = lista.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
         val nova = tocando ?: controle?.takeIf { c -> lista.any { it.sessionToken == c.sessionToken } } ?: lista.firstOrNull()
         if (nova?.sessionToken != controle?.sessionToken) {
@@ -369,10 +387,31 @@ class MainActivity : Activity() {
         enviarMidia()
     }
 
+    private fun usarTocador(): Boolean {
+        val externoTocando = controle?.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (tocador.atual == null) return false
+        if (tocador.tocando) return true
+        return !externoTocando && uiPrefs.getString("fonteMidia", "") == "tocador"
+    }
+
+    private var capaTocadorDe = -1L
+    private var capaTocadorB64 = ""
+
     private fun enviarMidia() {
         val o = JSONObject().put("acesso", temAcessoMidia())
         val c = controle
-        if (c != null) {
+        if (usarTocador()) {
+            val f = tocador.atual!!
+            if (capaTocadorDe != f.id) {
+                capaTocadorDe = f.id
+                capaTocadorB64 = tocador.capa()?.let {
+                    paraBase64(Bitmap.createScaledBitmap(it, 320, max(1, 320 * it.height / max(1, it.width)), true), png = false, qualidade = 82)
+                } ?: ""
+            }
+            o.put("titulo", f.titulo).put("artista", f.artista).put("app", "Minhas músicas").put("capa", capaTocadorB64)
+                .put("tocando", tocador.tocando).put("pos", tocador.posicao).put("dur", f.dur)
+                .put("proprio", true).put("id", f.id).put("aleatorio", tocador.aleatorio).put("repetir", tocador.repetir)
+        } else if (c != null) {
             val md = c.metadata
             val st = c.playbackState
             val titulo = md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
@@ -412,7 +451,26 @@ class MainActivity : Activity() {
         am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, codigo, 0))
     }
 
+    private val TECLAS = mapOf("play" to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        "proxima" to KeyEvent.KEYCODE_MEDIA_NEXT, "anterior" to KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+
+    /** Manda o botão direto ao app de fábrica (Música BT, Música...), que costuma ouvir MEDIA_BUTTON. */
+    private fun botaoParaApp(codigo: Int) {
+        val chave = uiPrefs.getString("fonteMidia", "") ?: ""
+        val pkg = atalhosPrefs.getString(chave, null) ?: return
+        val t = SystemClock.uptimeMillis()
+        for (acaoTecla in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val i = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg)
+                .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(t, t, acaoTecla, codigo, 0))
+            try { sendBroadcast(i) } catch (e: Exception) {}
+        }
+    }
+
     private fun comandoMidia(acao: String) {
+        if (usarTocador()) {
+            when (acao) { "play" -> tocador.alternar(); "proxima" -> tocador.proxima(); "anterior" -> tocador.anterior() }
+            return
+        }
         val c = controle
         if (c != null) {
             val t = c.transportControls
@@ -421,11 +479,12 @@ class MainActivity : Activity() {
                 "proxima" -> t.skipToNext()
                 "anterior" -> t.skipToPrevious()
             }
-        } else when (acao) {
-            "play" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            "proxima" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_NEXT)
-            "anterior" -> teclaMidia(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        } else {
+            val k = TECLAS[acao] ?: return
+            teclaMidia(k)
+            botaoParaApp(k)
         }
+        main.postDelayed({ enviarMidia() }, 600)
     }
 
     // ---------------------------------------------------------------- papel de parede
@@ -501,8 +560,44 @@ class MainActivity : Activity() {
         @JavascriptInterface fun trocarApp(chave: String) = main.post { escolherApp(chave) }
 
         @JavascriptInterface fun midia(acao: String) = main.post { comandoMidia(acao) }
+        @JavascriptInterface fun temPermissaoMusicas(): Boolean = this@MainActivity.temPermissaoMusicas()
+        @JavascriptInterface fun pedirPermissaoMusicas() = main.post {
+            if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(permissaoMusicas()), 2)
+        }
+        @JavascriptInterface fun bibliotecaMusicas(): String {
+            val arr = JSONArray()
+            for (f in tocador.carregarBiblioteca()) {
+                arr.put(JSONObject().put("id", f.id).put("t", f.titulo).put("a", f.artista).put("al", f.album).put("d", f.dur))
+            }
+            return arr.toString()
+        }
+        @JavascriptInterface fun tocarMusica(indice: Int, aleatorio: Boolean) = main.post {
+            uiPrefs.edit().putString("fonteMidia", "tocador").apply()
+            tocador.tocarDaBiblioteca(indice, aleatorio)
+        }
+        @JavascriptInterface fun tocadorAcao(acao: String, valor: Long) = main.post {
+            when (acao) {
+                "aleatorio" -> tocador.trocarAleatorio()
+                "repetir" -> tocador.trocarRepetir()
+                "buscar" -> if (usarTocador()) tocador.buscar(valor) else controle?.transportControls?.seekTo(valor)
+            }
+        }
+        @JavascriptInterface fun diagnosticoMidia(): String {
+            val o = JSONObject().put("acesso", temAcessoMidia())
+                .put("fonte", uiPrefs.getString("fonteMidia", ""))
+                .put("musicaAtiva", (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive)
+            val arr = JSONArray()
+            try {
+                for (c in msm.getActiveSessions(componente)) arr.put(JSONObject().put("app", c.packageName)
+                    .put("estado", c.playbackState?.state ?: -1).put("titulo", c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: ""))
+            } catch (e: Exception) {}
+            o.put("sessoes", arr)
+            val chave = uiPrefs.getString("fonteMidia", "") ?: ""
+            o.put("appFonte", atalhosPrefs.getString(chave, "") ?: "")
+            return o.toString()
+        }
         @JavascriptInterface fun tocando(): Boolean =
-            controle?.playbackState?.state == PlaybackState.STATE_PLAYING ||
+            tocador.tocando || controle?.playbackState?.state == PlaybackState.STATE_PLAYING ||
                 (getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
         @JavascriptInterface fun volume(direcao: String) = main.post {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
