@@ -17,7 +17,7 @@ Baixe `CentralIA.apk` na última versão (Releases) e instale. Depois: Sistema �
 ## Turbo via ADB (pelo próprio celular)
 
 Em Sistema › "Copiar script turbo", cole no Termux. Na primeira vez ele explica como parear a
-Depuração sem fio. O script (`src/main/assets/scripts/otimizar-s21fe.sh`) deixa as animações em 0.5×,
+Depuração por Wi-Fi. O script (`src/main/assets/scripts/otimizar-s21fe.sh`) deixa as animações em 0.5×,
 impede o Android de matar processos do Termux, desativa (sem apagar) Bixby, AR, Game Launcher e
 pré-instalados, e define a Central como tela inicial. `--compilar` também otimiza todos os apps.
 "Desfazer" volta tudo ao padrão.

@@ -3,7 +3,7 @@
 
 command -v adb >/dev/null 2>&1 || pkg install -y android-tools
 if [ "$(adb get-state 2>/dev/null)" != "device" ]; then
-  echo "Conecte o adb primeiro (Opções do desenvolvedor > Depuração sem fio)."
+  echo "Conecte o adb primeiro (Opções do desenvolvedor > Depuração por Wi-Fi)."
   exit 1
 fi
 cel() { adb shell "$@" </dev/null; }

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/env bash
 # Central de IA — otimização do Galaxy S21 FE para programar com IA.
-# Roda no Termux (com "adb" pareado por Depuração sem fio) ou num PC com adb.
+# Roda no Termux (com "adb" pareado por Depuração por Wi-Fi) ou num PC com adb.
 # Tudo aqui é reversível: rode desfazer-s21fe.sh para voltar ao padrão.
 
 if ! command -v adb >/dev/null 2>&1; then
@@ -11,7 +11,7 @@ fi
 if [ "$(adb get-state 2>/dev/null)" != "device" ]; then
   echo
   echo "O adb ainda não está conectado ao celular. Faça uma vez:"
-  echo " 1. Configurações > Opções do desenvolvedor > Depuração sem fio: ligar"
+  echo " 1. Configurações > Opções do desenvolvedor > Depuração por Wi-Fi: ligar"
   echo " 2. Toque em 'Parear dispositivo com código de pareamento'"
   echo " 3. Aqui no Termux (tela dividida ajuda):  adb pair 127.0.0.1:PORTA_DO_PAREAMENTO CODIGO"
   echo " 4. Depois:  adb connect 127.0.0.1:PORTA_QUE_APARECE_NA_TELA_DE_DEPURACAO"
